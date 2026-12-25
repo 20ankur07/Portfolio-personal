@@ -52,9 +52,16 @@ window.Drive = (function () {
 
   return {
     tick, nudge(d) { car.a += d; push = Math.max(-5, Math.min(5, push * 0.6 + d * 14)); },
+    // the realistic model, in Sketchfab's viewer. Loaded only when asked for, and the room rests meanwhile
+    real() {
+      const S = window.CONTENT.showroom, d = document.createElement('dialog'); d.id = 'showroom'; d.setAttribute('aria-label', S.name);
+      d.innerHTML = `<div class="bar"><h2>${S.name}</h2><button class="btn">Close</button></div><iframe title="${S.name}, 3D model" allow="autoplay; fullscreen; xr-spatial-tracking" allowfullscreen src="https://sketchfab.com/models/${S.id}/embed?autostart=1&ui_theme=dark&dnt=1"></iframe><p>Drag to turn it, scroll to zoom. <a href="${S.link}" target="_blank" rel="noopener">${S.name}</a> by <a href="${S.authorLink}" target="_blank" rel="noopener">${S.author}</a> on <a href="https://sketchfab.com" target="_blank" rel="noopener">Sketchfab</a></p>`;
+      d.querySelector('button').onclick = () => d.close(); d.onclick = e => { if (e.target === d) d.close(); }; d.addEventListener('keydown', e => { if (e.key === 'Escape') e.stopPropagation(); });
+      d.addEventListener('close', () => { d.remove(); R.pause(false); }); document.body.append(d); d.showModal(); R.pause(true);
+    },
     show(el, drive) {
       let up = true; R.wing(1);
-      el.innerHTML = `<p>Porsche 911 Turbo S. Drag to turn it round.</p><div class="row">${swatches()}<button class="btn" id="wing" aria-pressed="true">Lower the wing</button><button class="btn go" id="godrive">Take it for a drive</button></div>`;
+      el.innerHTML = `<p>Porsche 911 Turbo S. Drag to turn it round.</p><div class="row">${swatches()}<button class="btn" id="wing" aria-pressed="true">Lower the wing</button><button class="btn" id="godrive">Take it for a drive</button><button class="btn go" id="real">See the real one</button></div>`; el.querySelector('#real').onclick = this.real;
       el.querySelectorAll('[data-hex]').forEach(b => b.onclick = () => colour(b.dataset.hex)); colour(hex);
       el.querySelector('#wing').onclick = e => { up = !up; R.wing(up ? 1 : 0); e.target.textContent = up ? 'Lower the wing' : 'Raise the wing'; e.target.setAttribute('aria-pressed', up); }; el.querySelector('#godrive').onclick = drive;
     },

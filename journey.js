@@ -12,7 +12,7 @@ window.Journey = (function () {
     { view: 'music', name: 'Music', rest: 0.6, fly: 0.8, pick: 'music', html: word(J.music, `<div class="row"><button class="btn go" data-act="play"></button>${btn('music', 'All songs')}</div>`) },
     { view: 'skills', name: 'Skills', rest: 1, fly: 0.8, pick: 'skills', html: `<h2 class="kg"></h2><p>${esc(J.skills.text)}</p><ul class="tags">${C.skills.map(s => `<li style="--c:${s.color}">${esc(s.name)}</li>`).join('')}</ul><div class="row">${btn('skills', 'What each plate means', true)}</div>` },
     { view: 'away', name: 'Travel', rest: 0.6, fly: 0.8, pick: 'away', html: word(C.travel, `<button class="prints" data-act="away" aria-label="Open the travel photos">${C.travel.photos.map(p => `<img src="photos/${p.file}?v=12" width="${p.w}" height="${p.h}" alt="${esc(p.alt)}">`).join('')}</button>`) },
-    { view: 'garage', name: 'Garage', rest: 0.8, fly: 0.8, pick: 'garage', html: word(J.garage, `<div class="row">${btn('drive', 'Take it for a drive', true)}${btn('garage', 'Change the colour')}</div>`) },
+    { view: 'garage', name: 'Garage', rest: 0.8, fly: 0.8, pick: 'garage', html: word(J.garage, `<div class="row">${btn('real', 'See the real one', true)}${btn('drive', 'Take it for a drive')}${btn('garage', 'Change the colour')}</div>`) },
     { view: 'desk', shape: 'contact', name: 'Contact', rest: 0.3, fly: 0, html: word(J.contact, `<div class="row"><a class="btn go" href="mailto:${esc(C.email)}">Email me</a><a class="btn" href="${esc(C.linkedin)}" target="_blank" rel="noopener">LinkedIn</a><a class="btn" href="${esc(C.resume)}" target="_blank" rel="noopener">Resume</a>${btn('desk', 'Open the computer')}</div>`) }
   ];
   let y = 0; stops.forEach(s => { s.from = y; y += s.rest; s.to = y; y += s.fly; }); const long = y;
@@ -28,7 +28,7 @@ window.Journey = (function () {
   function to(i, now) { const top = middle(i) * H(); if (on) trip.scrollTo({ top, behavior: now || calm ? 'auto' : 'smooth' }); else keep = middle(i); }
   rail.addEventListener('click', e => { const b = e.target.closest('[data-to]'); if (b) to(+b.dataset.to); });
   trip.addEventListener('click', e => {
-    const b = e.target.closest('[data-act]'); if (b) { if (b.dataset.act === 'play') M.toggle(); else act(b.dataset.act, b); return; } if (e.target.closest('a,button')) return;
+    const b = e.target.closest('[data-act]'); if (b) { if (b.dataset.act === 'play') M.toggle(); else if (b.dataset.act === 'real') window.Drive.real(); else act(b.dataset.act, b); return; } if (e.target.closest('a,button')) return;
     const s = stops[Math.max(0, open)], k = R.pickAt(e); if (!open && k === 'work') act('desk', trip); else if (s.pick && s.view !== 'desk' && k === s.view) act(s.pick, trip);
   });
   let looked = 0; trip.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || performance.now() - looked < 80) return; looked = performance.now(); const k = e.target.closest('a,button') ? null : R.pickAt(e), s = stops[Math.max(0, open)]; trip.classList.toggle('hot', open ? !!s.pick && s.view !== 'desk' && k === s.view : k === 'work'); });

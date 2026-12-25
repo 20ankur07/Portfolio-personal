@@ -104,6 +104,12 @@ window.CONTENT = {
     contact: { title: "Let's talk", text: 'I am looking for AI product manager, technical product manager and associate product manager roles.' }
   },
 
+  /* The realistic car in the garage, shown in Sketchfab's own viewer. Credit has to stay visible. */
+  showroom: {
+    name: '2025 Porsche 911 Carrera GTS', id: '2c3760d955e44cbfa1115564c9191b5d', link: 'https://sketchfab.com/3d-models/2025-porsche-911-carrera-gts-2c3760d955e44cbfa1115564c9191b5d',
+    author: 'NLM', authorLink: 'https://sketchfab.com/NLM-Group'
+  },
+
   /* Put new pictures in the photos folder and list them here */
   travel: {
     title: 'Out of office',
