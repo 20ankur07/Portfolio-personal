@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ankur Giri</title>
+<meta name="description" content="Ankur Giri, associate product manager. Step into an interactive 3D room of product case studies, AI tools, films, music and a barbell.">
+<meta name="theme-color" content="#0b2027">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b2027'/%3E%3Ccircle cx='16' cy='16' r='8' fill='%23ff7a66'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Darker+Grotesque:wght@700;800;900&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="scene" aria-hidden="true"></canvas>
+<div id="spots" aria-label="Things in the room"></div>
+
+<header>
+  <button id="home">Ankur Giri</button>
+  <nav>
+    <button id="contactBtn">Contact</button>
+    <button id="fastBtn">Recruiter in a hurry?</button>
+  </nav>
+</header>
+
+<section id="hello">
+  <h1>Ankur Giri</h1>
+  <p id="role"></p>
+  <p id="intro"></p>
+</section>
+
+<aside id="panel" role="dialog" aria-labelledby="ptitle" hidden>
+  <div class="bar"><h2 id="ptitle" tabindex="-1"></h2><button id="close" aria-label="Close and go back to the room">Close</button></div>
+  <div id="pbody"></div>
+</aside>
+
+<main id="fast" hidden></main>
+<noscript><p>Ankur Giri, associate product manager. This room needs JavaScript. Email ankurgiri76555@gmail.com or <a href="resume/Ankur-Giri-Resume-web.pdf">read my resume</a>.</p></noscript>
+
+<script src="content.js"></script>
+<script src="vendor/three.min.js"></script>
+<script src="vendor/RoundedBoxGeometry.js"></script>
+<script src="vendor/CopyShader.js"></script>
+<script src="vendor/LuminosityHighPassShader.js"></script>
+<script src="vendor/GammaCorrectionShader.js"></script>
+<script src="vendor/EffectComposer.js"></script>
+<script src="vendor/RenderPass.js"></script>
+<script src="vendor/ShaderPass.js"></script>
+<script src="vendor/UnrealBloomPass.js"></script>
+<script src="room.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
