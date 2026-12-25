@@ -105,7 +105,7 @@ window.CONTENT = {
     contact: { title: "Let's talk", text: 'I am looking for AI product manager, technical product manager and associate product manager roles.' }
   },
 
-  /* The 3D car in the garage. Its licence asks for this credit, shown at the end of About and of the quick version. */
+  /* The 3D car in the garage. Its licence asks for this credit, shown at the end of the quick version. */
   carCredit: { name: 'Porsche 911 with interior', link: 'https://sketchfab.com/3d-models/porsche-911-with-interior-877b1bc1739f4a2bb65d62fd7ffd9f75', author: 'n.brizitskaya', licence: 'CC BY 4.0', licenceLink: 'https://creativecommons.org/licenses/by/4.0/' },
 
   /* Put new pictures in the photos folder and list them here */

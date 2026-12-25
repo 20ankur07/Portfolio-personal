@@ -13,7 +13,7 @@
   // at: where it opens. desk = on the computer, both = on the computer or at the object in the room, room = always at the object
   const loaded = new Set(), things = {
     work: { label: 'Work', title: 'Work', at: 'desk', wide: true, open: openWork, icon: '<rect x="3" y="7.5" width="18" height="12" rx="2.2"/><path d="M8.5 7.5V6a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v1.5M3 12.8h18"/>' },
-    about: { label: 'About', title: 'About me', at: 'desk', open() { pbody.innerHTML = aboutHTML + links + credit; }, icon: '<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.6-4.2 3.6-6 7.500-6s6.900 1.800 7.500 6"/>' },
+    about: { label: 'About', title: 'About me', at: 'desk', open() { pbody.innerHTML = aboutHTML + links; }, icon: '<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.6-4.2 3.6-6 7.500-6s6.900 1.800 7.500 6"/>' },
     skills: { label: 'Skills', title: 'Load the bar', at: 'room', icon: '<path d="M7 12h10M7 6.500v11M17 6.500v11M3.800 9v6M20.200 9v6"/>', open() {
       pbody.innerHTML = `<p>Each plate is something I bring. Load them and see what it adds up to.</p><p><span id="load"></span></p><div class="plates">${C.skills.map((s, i) => `<button data-i="${i}" style="--c:${s.color}"><i></i><b>${esc(s.name)}, ${s.kg} kg a side</b><small>${esc(s.proof)}</small></button>`).join('')}</div><div class="row"><button class="btn go" id="lift">Lift it</button><button class="btn" id="all">Load everything</button></div>`;
       const show = () => { pbody.querySelectorAll('[data-i]').forEach(b => b.setAttribute('aria-pressed', loaded.has(+b.dataset.i))); $('#load').textContent = 20 + 2 * [...loaded].reduce((a, i) => a + C.skills[i].kg, 0) + ' kg'; $('#all').textContent = loaded.size === C.skills.length ? 'Clear the bar' : 'Load everything'; };
