@@ -23,7 +23,7 @@
     } },
     music: { label: 'Music', title: 'Music', at: 'both', open() { M.open(pbody); }, icon: '<path d="M9 18V5.500l11-2V16"/><circle cx="6.300" cy="18" r="2.700"/><circle cx="17.300" cy="16" r="2.700"/>' },
     away: { label: 'Travel', title: C.travel.title, at: 'both', open() { pbody.innerHTML = `<p>${esc(C.travel.text)}</p><div class="album">${C.travel.photos.map(p => `<img src="photos/${p.file}?v=12" width="${p.w}" height="${p.h}" alt="${esc(p.alt)}">`).join('')}</div>`; }, icon: '<path d="M2.500 19.500 9 8l4 6.500 2.500-3.500 6 8.500z"/><circle cx="17.500" cy="6" r="1.800"/>' },
-    garage: { label: 'Garage', title: 'The dream car', at: 'room', slim: true, open() { window.Drive.show(pbody, () => go('drive')); }, icon: '<path d="M2.500 16.500v-3.300l3.700-1.400C8 8.700 10 7.500 13 7.500c3.200 0 5 1.700 6.500 3.700l2 1.300v4H20M9.500 16.500h6"/><circle cx="7" cy="16.500" r="2.200"/><circle cx="17.800" cy="16.500" r="2.200"/>' },
+    garage: { label: 'Garage', title: 'The dream car', at: 'room', open() { window.Drive.show(pbody, () => go('drive')); }, icon: '<path d="M2.500 16.500v-3.300l3.700-1.400C8 8.700 10 7.500 13 7.500c3.200 0 5 1.700 6.500 3.700l2 1.300v4H20M9.500 16.500h6"/><circle cx="7" cy="16.500" r="2.200"/><circle cx="17.800" cy="16.500" r="2.200"/>' },
     drive: { title: 'Five stops, one career', at: 'room', slim: true, open() { window.Drive.open(pbody); } },
     contact: { label: 'Contact', title: 'Say hello', at: 'desk', open() { pbody.innerHTML = `<p>I am looking for AI product manager, technical product manager and associate product manager roles.</p>${links}`; }, icon: '<rect x="3" y="5.500" width="18" height="13.500" rx="2.200"/><path d="m3.800 7.300 8.200 6.200 8.200-6.200"/>' }
   };
@@ -94,19 +94,19 @@
   addEventListener('resize', () => { move(0, 0); room(); });
 
   /* ---------- moving between places ---------- */
-  const places = { '': 'hero', desk: 'desk', room: 'home' }, viewBtn = $('#viewBtn'); let moved = 0, begun = false; const J = window.Journey;
+  const places = { '': 'hero', desk: 'desk', room: 'hero' }, viewBtn = $('#viewBtn'); let moved = 0, begun = false; const btn = {}, J = window.Journey;
   // the song has to start inside the click itself, or browsers block the sound
   function go(k) { if (k === 'music') M.start(); if (location.hash.slice(1) === k) route(); else location.hash = k; }
   function route() {
     let k = location.hash.slice(1); if (!R && !k) k = 'fast'; if (k !== 'fast' && !things[k] && !(k in places)) k = '';
     const t = things[k], open3d = k !== 'fast', was = view; moved = performance.now();
         // something opened from the scroll journey returns to it. A direct link to a window returns to the desktop
+    if (k === 'room' && !cur && J) J.to(J.room, true);
     if (k in places) base = k; else if (t && base === '' && !begun) base = 'desk'; begun = begun || k === '';
     view = !open3d ? view : !t ? places[k] : t.at === 'room' || (t.at === 'both' && base !== 'desk') ? k : 'desk';
     fast.hidden = open3d; if (R) R.pause(!open3d);
-    const place = !open3d ? 'fast' : view === 'hero' || view === 'desk' ? view : view === 'home' ? 'room' : 'object'; body.dataset.place = place;
-    $('header').inert = $('#scene').inert = !open3d; $('#trip').inert = place !== 'hero'; dock.inert = place !== 'desk'; spots.inert = place !== 'room';
-    viewBtn.textContent = base === 'room' ? 'Back to the computer' : 'Look around the room';
+    const place = !open3d ? 'fast' : view === 'hero' || view === 'desk' ? view : 'object'; body.dataset.place = place;
+    $('header').inert = $('#scene').inert = !open3d; $('#trip').inert = place !== 'hero'; dock.inert = place !== 'desk';
     if (open3d) $('nav').prepend(M.pill); else { body.append(M.pill); fast.scrollTop = 0; fast.querySelector('h1').focus({ preventScroll: true }); }
     if ((cur === 'drive' || cur === 'garage') && window.Drive) window.Drive.close();
     body.classList.toggle('in', !!t); panel.hidden = !t; if (R && open3d) R.focus(view);
@@ -118,12 +118,12 @@
     dock.querySelectorAll('button').forEach(b => b.classList.toggle('open', b.dataset.app === k)); cur = t ? k : null; room();
   }
   addEventListener('hashchange', route);
-  addEventListener('keydown', e => { if (e.key !== 'Escape' || document.fullscreenElement) return; if (cur === 'drive') go('garage'); else if (cur || !fast.hidden) go(base); else if (base) go(''); });
+  addEventListener('keydown', e => { if (e.key !== 'Escape' || document.fullscreenElement) return; if (cur === 'drive') go('garage'); else if (cur || !fast.hidden) go(base); else if (base) { if (base === 'room' && J) J.to(0, true); go(''); } });
   // scrolling on the desktop rejoins the journey: down at the work, up at the start
   addEventListener('wheel', e => { if (e.ctrlKey || cur || !J || !fast.hidden || view !== 'desk' || performance.now() - moved < 1100 || Math.abs(e.deltaY) < 8) return; J.to(e.deltaY > 0 ? J.work : 0); go(''); }, { passive: true });
-  if (J) J.wire((a, el) => { from = el; if (a.startsWith('case:')) { want = C.cases.findIndex(c => c.id === a.slice(5)); go('work'); } else go(a); });
+  if (J) J.wire((a, el) => { from = el; if (a.startsWith('case:')) { want = C.cases.findIndex(c => c.id === a.slice(5)); go('work'); } else go(a); }, k => { for (const n in btn) btn[n].classList.toggle('on', n === k); });
   $('#close').onclick = () => go(cur === 'drive' ? 'garage' : base); $('#home').onclick = () => { if (J) J.to(0); go(''); };
-  $('#enter').onclick = () => go('desk'); $('#look').onclick = () => go('room'); viewBtn.onclick = () => go(base === 'room' ? 'desk' : 'room');
+  $('#enter').onclick = () => go('desk'); $('#look').onclick = () => go('room'); viewBtn.onclick = () => go('room');
   M.name.onclick = e => { from = e.currentTarget; if (cur === 'music') M.start(); else if (fast.hidden) go('music'); else M.toggle(); };
   $('#fastBtn').onclick = e => { from = e.currentTarget; go('fast'); };
 
@@ -141,14 +141,14 @@
 
   if (R && R.lite) { const n = document.createElement('p'); n.id = 'lightnote'; n.textContent = 'Light version, because ' + R.why + '. '; const b = document.createElement('button'); b.textContent = 'Try full 3D'; b.onclick = () => { try { sessionStorage.removeItem('light'); } catch (e) {} location.reload(); }; n.append(b); $('header').after(n); }
   if (R) {
-    const btn = {}, open = k => k === 'work' ? go('desk') : go(k);
+    const open = k => k === 'work' ? go('desk') : go(k);
     for (const k in R.anchors) { const b = document.createElement('button'); b.innerHTML = `<i></i><span>${k === 'work' ? 'Computer' : things[k].label}</span>`; b.onclick = () => { from = b; open(k); }; spots.append(b); btn[k] = b; }
     R.onPick(k => { if (k === 'lamp') return R.lamp(); if (cur === k) return; from = btn[k]; open(k); });
     R.onHover(k => { for (const n in btn) btn[n].classList.toggle('on', n === k); }); if (R.onSpin) R.onSpin(d => window.Drive.nudge(d));
     body.classList.add('boot'); let up = false;
     R.onFrame(() => {
       if (!up) { up = true; requestAnimationFrame(() => body.classList.add('up')); } if (R.ready()) body.classList.remove('boot');
-      if (J) J.tick(); if (window.Drive) window.Drive.tick(); if (view !== 'home') return;
+      if (J) J.tick(); if (window.Drive) window.Drive.tick(); if (!body.classList.contains('look')) return;
       for (const k in btn) { const p = R.project(k), w = btn[k].offsetWidth; btn[k].style.transform = `translate(${Math.max(4, Math.min(p.W - w - 8, p.x - 22)).toFixed(1)}px,${(p.y - 22).toFixed(1)}px)`; }
     });
     const begin = () => { setWall(0); route(); R.start(); };

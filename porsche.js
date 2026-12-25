@@ -1,103 +1,99 @@
-/* A 911 Turbo S, lofted from cross-sections in metres. Windows, lamps, vents and shut lines are
-   worked out per pixel in the shader, so they stay sharp however close the camera gets. */
+/* The real 911 Turbo S. The model is "Porsche 911 with interior" by n.brizitskaya (CC BY 4.0), packed into porsche-model.js.
+   This file unpacks it, gives it a studio to reflect, and lets its parts move: wheels, doors, wing, and the whole car in pieces. */
 window.buildCar = function (T, renderer, car) {
-  const S = 0.205, LEN = 4.535, MID = LEN / 2, FW = 1.0, RW = 3.45, R = 0.35;
-  const table = pts => L => { let i = 0; while (i < pts.length - 2 && L > pts[i + 1][0]) i++; const p = k => pts[Math.max(0, Math.min(pts.length - 1, k))], a = p(i), b = p(i + 1), t = Math.max(0, Math.min(1, (L - a[0]) / (b[0] - a[0]))), h = b[0] - a[0], ma = (b[1] - p(i - 1)[1]) / (b[0] - p(i - 1)[0] || 1) * h, mb = (p(i + 2)[1] - a[1]) / (p(i + 2)[0] - a[0] || 1) * h, t2 = t * t, t3 = t2 * t; return (2 * t3 - 3 * t2 + 1) * a[1] + (t3 - 2 * t2 + t) * ma + (3 * t2 - 2 * t3) * b[1] + (t3 - t2) * mb; };
-  const bump = (v, c, w) => Math.exp(-(((v - c) / w) ** 2));
+  const S = 0.205, auto = { ready: false, radius: 0.349 * S }, root = new T.Group(); root.scale.setScalar(S); car.add(root);
+  const CABIN = /leather|_int$|upholstery|belts|rug|dynamics|interior_grid|monitor|Mirror/, GLASS = /^windows/;
 
-  function loft(rows, cols, point) {
-    const pos = [], aux = [], idx = [];
-    for (let i = 0; i <= rows; i++) for (let j = 0; j <= cols; j++) { const [L, x, y, c] = point(i / rows, j / cols * Math.PI); pos.push(x * S, y * S, (MID - L) * S); aux.push(L, c); }
-    for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) { const a = i * (cols + 1) + j, b = a + cols + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
-    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('aux', new T.Float32BufferAttribute(aux, 2)); g.setIndex(idx); g.computeVertexNormals(); return g;
+  /* a photo studio for the paint to reflect: dark room, long soft lights */
+  function studio() {
+    const s = new T.Scene(), lamp = (c, k, w, h, x, y, z) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ color: new T.Color(c).multiplyScalar(k), side: T.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); s.add(m); };
+    s.add(new T.Mesh(new T.SphereGeometry(20, 32, 16), new T.ShaderMaterial({ side: T.BackSide, vertexShader: 'varying vec3 p; void main(){ p = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'varying vec3 p; void main(){ float h = p.y; vec3 c = mix(vec3(.05,.032,.022), vec3(.10,.14,.17), smoothstep(-.08,.06,h)); c = mix(c, vec3(.24,.30,.34), smoothstep(.1,1.,h)); gl_FragColor = vec4(c, 1.); }' })));
+    lamp('#ffffff', 9, 3, 13, 0, 9, 0); lamp('#fff2df', 7, 12, 1.6, 9, 4.5, 3); lamp('#dcebff', 6, 12, 1.4, -9, 4.2, -2); lamp('#ffd7a8', 5, 5, 2.4, 4, 3.5, 10); lamp('#a9cbff', 4, 6, 2, -3, 3.2, -10);
+    const pm = new T.PMREMGenerator(renderer), t = pm.fromScene(s, 0.012).texture; pm.dispose(); s.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } }); return t;
   }
-  const pw = (v, e) => Math.sign(v) * Math.pow(Math.abs(v), e);
 
-  /* body */
-  const top = table([[0, 0.56], [0.25, 0.64], [0.6, 0.71], [1.0, 0.77], [1.4, 0.85], [1.9, 0.89], [2.6, 0.905], [3.3, 0.94], [3.8, 0.9], [4.15, 0.85], [4.38, 0.82], [LEN, 0.79]]);
-  const wide = table([[0, 0.8], [0.25, 0.86], [0.6, 0.9], [1.0, 0.925], [1.5, 0.905], [2.1, 0.89], [2.7, 0.9], [3.1, 0.945], [3.5, 0.955], [3.95, 0.93], [4.3, 0.88], [LEN, 0.84]]);
-  const body = loft(150, 72, (u, th) => {
-    const L = LEN * (0.5 - 0.5 * Math.cos(u * Math.PI)), nose = Math.sqrt(1 - (1 - Math.min(1, L / 0.42)) ** 2), tail = Math.sqrt(1 - (1 - Math.min(1, (LEN - L) / 0.2)) ** 2), rnd = Math.min(0.28 + 0.72 * nose, 0.5 + 0.5 * tail) * (L <= 0 || L >= LEN ? 0.0 : 1);
-    const b = 0.17 + 0.13 * Math.max(0, (L - 3.9) / 0.63), h = top(L), mid = 0.42, c = Math.cos(th), s = Math.sin(th);
-    let x = wide(L) * pw(c, 0.4), y = b + (h - b) * Math.pow(s, 0.62); const f = (y - b) / (h - b); x *= 1 - 0.07 * (1 - f) ** 3 - 0.02 * f;
-    y += (0.075 * bump(Math.abs(x), 0.68, 0.17) * bump(L, 0.78, 0.42) + 0.035 * bump(Math.abs(x), 0.74, 0.16) * bump(L, 3.45, 0.55)) * Math.pow(s, 0.4);
-    return [L, x * (0.35 + 0.65 * rnd) * (rnd ? 1 : 0), mid + (y - mid) * rnd, Math.abs(c)];
-  });
-  /* cabin */
-  const roof = table([[1.28, 0.84], [1.5, 0.98], [1.8, 1.135], [2.1, 1.25], [2.4, 1.3], [2.8, 1.275], [3.2, 1.19], [3.6, 1.06], [3.95, 0.935], [4.15, 0.86]]);
-  const cabW = table([[1.28, 0.63], [1.6, 0.71], [2.3, 0.735], [2.9, 0.715], [3.4, 0.63], [3.8, 0.53], [4.15, 0.42]]);
-  const cabin = loft(90, 60, (u, th) => { const L = 1.28 + 2.87 * u, b = 0.78, h = Math.max(b + 0.02, roof(L)), c = Math.cos(th), s = Math.sin(th), f = Math.pow(s, 0.6); return [L, cabW(L) * pw(c, 0.5) * (1 - 0.27 * f * Math.min(1, (h - b) / 0.4)), b + (h - b) * f, Math.abs(c)]; });
-
-  /* a soft studio for the paint to reflect */
-  const ec = document.createElement('canvas'); ec.width = 512; ec.height = 256; const e = ec.getContext('2d'), q = e.createLinearGradient(0, 0, 0, 256); q.addColorStop(0, '#5c7f8c'); q.addColorStop(0.47, '#1d3942'); q.addColorStop(0.53, '#2a1a10'); q.addColorStop(1, '#0c0705'); e.fillStyle = q; e.fillRect(0, 0, 512, 256);
-  e.filter = 'blur(3px)'; e.fillStyle = '#fff'; e.fillRect(40, 34, 120, 26); e.fillRect(300, 26, 150, 22); e.fillStyle = '#ffd3a1'; e.fillRect(210, 78, 46, 34); e.fillStyle = '#9fc6ff'; e.fillRect(440, 84, 60, 26);
-  const et = new T.CanvasTexture(ec); et.mapping = T.EquirectangularReflectionMapping; et.encoding = T.sRGBEncoding; const pm = new T.PMREMGenerator(renderer), env = pm.fromEquirectangular(et).texture; pm.dispose(); et.dispose();
-
-  const paint = new T.Color('#f7b500'), uni = { paint: { value: paint } };
-  const lib = `
-    varying vec3 vM; varying vec2 vA; uniform vec3 paint;
-    float ed(float d){ float w = max(fwidth(d), 1e-5); return 1. - smoothstep(-w, w, d); }
-    float bx(vec2 p, vec2 c, vec2 h, float r){ vec2 k = abs(p - c) - h + r; return length(max(k, 0.)) + min(max(k.x, k.y), 0.) - r; }`;
-  function skin(code) {
-    const m = new T.MeshPhysicalMaterial({ color: '#fff', roughness: 0.32, metalness: 0.0, clearcoat: 1, clearcoatRoughness: 0.04, envMap: env, envMapIntensity: 1.5 }); m.extensions = { derivatives: true }; m.side = T.DoubleSide; m.customProgramCacheKey = () => code;
-    m.onBeforeCompile = s => {
-      s.uniforms.paint = uni.paint;
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aux; varying vec3 vM; varying vec2 vA;').replace('#include <begin_vertex>', `#include <begin_vertex>\nvM = position / ${S}; vA = aux;`);
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + lib)
-        .replace('#include <color_fragment>', `float L = vA.x, C = vA.y, X = abs(vM.x), Y = vM.y; float black = 0., glassy = 0.; vec3 lit = vec3(0.); vec3 base = paint;\n${code}\nif (!gl_FrontFacing) { black = 1.; lit = vec3(0.); } base = mix(base, vec3(.006,.007,.008), black); base = mix(base, vec3(.004,.007,.009), glassy); diffuseColor.rgb = base;`)
-        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(mix(roughnessFactor, .6, black), .05, glassy);')
-        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += lit;');
-    };
-    return m;
+  /* Let the graphics driver build the car's shaders on its own thread. three.js asks for the result at once, which would
+     stop the page, so this first pass hides the question, waits for the driver, and then lets three.js find them ready. */
+  async function warm() {
+    const gl = renderer.getContext(), par = gl.getExtension('KHR_parallel_shader_compile'); if (!par) return;
+    let scene = car; while (scene.parent) scene = scene.parent; const box = new T.Group(), g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute([0, 0, 0], 3)); box.visible = false;
+    for (const n in mats) { const m = new T.Mesh(g, mats[n]); m.receiveShadow = true; box.add(m); } scene.add(box);
+    const made = [], ask = gl.getProgramParameter, link = gl.linkProgram, check = renderer.debug.checkShaderErrors;
+    try { renderer.debug.checkShaderErrors = false; gl.linkProgram = p => { made.push(p); link.call(gl, p); }; gl.getProgramParameter = () => 0; renderer.compile(scene, new T.PerspectiveCamera()); } finally { delete gl.linkProgram; delete gl.getProgramParameter; renderer.debug.checkShaderErrors = check; scene.remove(box); }
+    for (let i = 0; i < 400 && !made.every(p => ask.call(gl, p, par.COMPLETION_STATUS_KHR)); i++) await tick();
+    for (const n in mats) mats[n].dispose();
   }
-  const bodyM = skin(`
-    float dF = length(vec2(L - ${FW.toFixed(2)}, Y - ${R})), dR = length(vec2(L - ${RW}, Y - ${R}));
-    if (X > .4 && (dF < .4 || dR < .41)) discard;
-    black = max(black, ed(Y - .215));
-    if (L < .6) { black = max(black, ed(bx(vec2(X, Y), vec2(.55, .345), vec2(.2, .07), .05))); black = max(black, ed(bx(vec2(X, Y), vec2(0., .29), vec2(.27, .035), .03))); }
-    if (X > .55) { black = max(black, ed(bx(vec2(L + (Y - .62) * .4, Y), vec2(2.9, .62), vec2(.05, .15), .04)));
-      float door = min(abs(L - 1.55 - .05 * sin(Y * 6.)), abs(L - 2.62 - (Y - .6) * .25)); if (Y > .3 && Y < .86) black = max(black, .85 * ed(door - .005)); if (L > 1.55 && L < 2.66) black = max(black, .85 * ed(abs(Y - .3) - .005));
-      black = max(black, .8 * ed(bx(vec2(L, Y), vec2(2.42, .735), vec2(.085, .014), .012))); }
-    if (Y > .66 && L < 1.4 && L > .45) { float hood = abs(X - (.40 + .13 * (L - .6))); if (L > .56) black = max(black, .7 * ed(hood - .004)); if (X < .42) black = max(black, .7 * ed(abs(L - .56 - .1 * X * X) - .004)); }
-    if (L > 3.68 && L < 4.22 && Y > .7) { float gr = ed(bx(vec2(X, L), vec2(0., 3.95), vec2(.42, .2), .05)); black = max(black, gr * ed(abs(fract(L * 17.) - .5) - .3)); }
-    if (L < 1. && Y > .5) { vec2 k = vec2((X - .665) / .125, (L - .55) / .19); float r = length(k); float in1 = ed(r - 1.); black = max(black, ed(abs(r - 1.) - .06)); base = mix(base, vec3(.35,.4,.43), in1);
-      vec2 d4 = abs(k) - vec2(.36); float dots = ed(length(d4) - .2); lit += in1 * (vec3(.12,.13,.14) + dots * vec3(3.4,3.3,3.)); }
-    if (L > 4.1) { float bar = ed(bx(vec2(X, Y), vec2(0., .69), vec2(.83, .02), .018)); black = max(black, ed(bx(vec2(X, Y), vec2(0., .69), vec2(.86, .038), .03))); lit += bar * vec3(2.6,.06,.03);
-      black = max(black, ed(bx(vec2(X, Y), vec2(0., .37), vec2(.6, .11), .05))); }`);
-  const cabM = skin(`
-    float H = 1.3 - .17 * pow(abs(L - 2.42), 1.9);
-    float side = ed(.755 - C) * ed(.925 - Y) * ed(L - 3.3 + (Y - .95) * .9) * ed(1.5 + (Y - .92) * 1.55 - L);
-    glassy = max(glassy, side);
-    glassy = max(glassy, ed(C - .67) * ed(L - 2.1 + C * C * .12) * ed(1.37 - L));
-    glassy = max(glassy, ed(C - .62) * ed(3.02 + C * C * .1 - L) * ed(L - 3.66 + C * C * .3));
-    black = max(black, side * ed(abs(L - 2.66) - .02));
-    if (L > 3.7) black = max(black, ed(bx(vec2(X, L), vec2(0., 3.95), vec2(.36, .17), .05)) * ed(abs(fract(L * 17.) - .5) - .3));`);
-  const mesh = (g, m, p = car) => { const o = new T.Mesh(g, m); o.raycast = () => {}; p.add(o); return o; };
-  mesh(body, bodyM); mesh(cabin, cabM);
 
-  /* parts */
-  const dark = new T.MeshStandardMaterial({ color: '#0c0e10', roughness: 0.6, envMap: env, envMapIntensity: 0.5 }), rubber = new T.MeshStandardMaterial({ color: '#0d0f10', roughness: 0.85 }), alloy = new T.MeshStandardMaterial({ color: '#3a3e42', roughness: 0.25, metalness: 0.95, envMap: env, envMapIntensity: 2.2 }), bright = new T.MeshStandardMaterial({ color: '#c8cdd0', roughness: 0.22, metalness: 1, envMap: env, envMapIntensity: 1.6 });
-  const solid = new T.MeshPhysicalMaterial({ color: paint, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.04, envMap: env, envMapIntensity: 1.5 });
-  const put = (o, x, y, L) => { o.position.set(x * S, y * S, (MID - L) * S); return o; }, rbox = (w, h, d, r) => new T.RoundedBoxGeometry(w * S, h * S, d * S, 4, r * S), cyl = (r, w, n = 48) => new T.CylinderGeometry(r * S, r * S, w * S, n).rotateZ(Math.PI / 2);
-  put(mesh(rbox(1.3, 0.34, 4.0, 0.05), dark), 0, 0.36, 2.3);
-  put(mesh(rbox(1.5, 0.09, 0.5, 0.04), dark), 0, 0.225, 0.42);
-  const wheels = [], tyre = new T.LatheGeometry([[0.262, -0.12], [0.31, -0.135], [0.338, -0.12], [R, -0.085], [R, 0.085], [0.338, 0.12], [0.31, 0.135], [0.262, 0.12]].map(p => new T.Vector2(p[0] * S, p[1] * S)), 64).rotateZ(Math.PI / 2);
-  const barrel = new T.CylinderGeometry(0.266 * S, 0.266 * S, 0.22 * S, 64, 1, true).rotateZ(Math.PI / 2), lip = new T.TorusGeometry(0.258 * S, 0.011 * S, 12, 72).rotateY(Math.PI / 2);
-  // order matters: rear then front on each side, front wheels steer
-  for (const sx of [-1, 1]) for (const L of [RW, FW]) {
-    put(mesh(cyl(0.3, 0.2), dark), sx * 0.5, R, L); const w = new T.Group(); put(w, sx * 0.79, R, L); car.add(w); mesh(tyre, rubber, w);
-    const inner = alloy.clone(); inner.side = T.DoubleSide; inner.color.set('#22262a'); mesh(barrel, inner, w); mesh(lip, bright, w).position.x = sx * 0.112 * S; mesh(cyl(0.2, 0.02), bright, w).position.x = sx * 0.02 * S;
-    for (let i = 0; i < 5; i++) for (const o of [-0.15, 0.15]) { const a = new T.Group(); a.rotation.x = i * 1.2566 + o; const sp = mesh(rbox(0.026, 0.225, 0.03, 0.01), alloy, a); sp.position.set(sx * 0.1 * S, 0.147 * S, 0); w.add(a); }
-    mesh(cyl(0.05, 0.05, 6), bright, w).position.x = sx * 0.108 * S; const cal = put(mesh(rbox(0.05, 0.2, 0.09, 0.02), new T.MeshStandardMaterial({ color: '#e8b400', roughness: 0.4 })), sx * 0.835, R, L + 0.17); cal.renderOrder = 1; wheels.push(w);
-  }
-  for (const sx of [-1, 1]) {
-    const m = put(mesh(new T.SphereGeometry(0.1 * S, 24, 16), solid), sx * 0.93, 0.965, 1.83); m.scale.set(1, 0.68, 0.62); put(mesh(rbox(0.16, 0.025, 0.05, 0.01), dark), sx * 0.83, 0.92, 1.82);
-    for (const k of [0.42, 0.6]) { const p = put(mesh(new T.CylinderGeometry(0.052 * S, 0.052 * S, 0.1 * S, 32).rotateX(Math.PI / 2), bright), sx * k, 0.3, 4.5); p.scale.x = 1.35; const hole = put(mesh(new T.CylinderGeometry(0.042 * S, 0.042 * S, 0.102 * S, 32).rotateX(Math.PI / 2), new T.MeshBasicMaterial({ color: '#050607' })), sx * k, 0.3, 4.5); hole.scale.x = 1.35; }
-  }
-  const pc = document.createElement('canvas'); pc.width = 512; pc.height = 128; const p = pc.getContext('2d'); p.fillStyle = '#f4f4ee'; p.fillRect(0, 0, 512, 128); p.strokeStyle = p.fillStyle = '#111'; p.lineWidth = 8; p.strokeRect(6, 6, 500, 116); p.font = '800 92px "Arial Narrow",Arial,sans-serif'; p.textAlign = 'center'; p.fillText('ANKUR', 256, 97);
-  const pt = new T.CanvasTexture(pc); pt.encoding = T.sRGBEncoding; pt.anisotropy = 8; const plate = put(mesh(new T.PlaneGeometry(0.5 * S, 0.12 * S), new T.MeshStandardMaterial({ map: pt, roughness: 0.6 })), 0, 0.46, 4.565); plate.rotation.y = Math.PI;
-  /* the wing that rises */
-  const wing = new T.Group(); car.add(wing); mesh(rbox(1.36, 0.03, 0.27, 0.014), solid, wing).rotation.x = 0.05; for (const sx of [-1, 1]) { const st = mesh(rbox(0.03, 0.18, 0.09, 0.012), dark, wing); st.position.set(sx * 0.36 * S, -0.09 * S, 0); }
-  const setWing = k => { wing.position.set(0, (0.895 + 0.115 * k) * S, (MID - 4.26 - 0.05 * k) * S); wing.rotation.x = 0.09 * k; }; setWing(0);
-  return { wheels, radius: R * S, wing: setWing, paint(hex) { paint.set(hex); solid.color.set(hex); } };
+  /* ---------- parts ---------- */
+  const node = (p, x, y, z) => { const g = new T.Group(); g.position.set(x, y, z); g.userData.home = g.position.clone(); p.add(g); return g; };
+  const shell = node(root, 0, 0, 0), glass = node(root, 0, 0, 0), cabin = node(root, 0, 0, 0), wing = node(shell, 0, 0, 0), hubs = [], discs = [], doors = {}, mats = {}, skin = [];
+  let hinge = 0, door = 0, doorT = 0, lift = 0, liftT = 0, apart = 0, apartT = 0, steer = 0, bright = 1, shade = -1;
+  const tick = () => new Promise(r => { let done = false; const go = () => { if (!done) { done = true; r(); } }; requestAnimationFrame(go); setTimeout(go, 120); });
+
+  auto.load = async function () {
+    if (auto.asked) return; auto.asked = true;
+    await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'porsche-model.js?v=15'; s.onload = ok; s.onerror = () => no(new Error('car model did not load')); document.head.append(s); });
+    const D = window.MeshoptDecoder; await D.ready; const raw = atob(window.PORSCHE); window.PORSCHE = null;
+    const all = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) all[i] = raw.charCodeAt(i);
+    const hl = new DataView(all.buffer).getUint32(0, true), M = JSON.parse(new TextDecoder().decode(all.subarray(4, 4 + hl))), cut = q => all.subarray(4 + hl + q[0], 4 + hl + q[0] + q[1]);
+    await tick(); const env = studio(); await tick();
+
+    const pics = await Promise.all(M.imgs.map(q => createImageBitmap(new Blob([cut(q)], { type: 'image/webp' })))), made = {};
+    const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    const tex = (q, colour) => { const k = q.join() + colour; if (made[k]) return made[k]; const t = new T.Texture(pics[q[0]]); t.flipY = false; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(q[1], q[2]); t.offset.set(q[3], q[4]); t.anisotropy = aniso; if (colour) t.encoding = T.sRGBEncoding; t.needsUpdate = true; return made[k] = t; };
+    for (const n in M.mats) {
+      const o = M.mats[n], m = new (o.cc ? T.MeshPhysicalMaterial : T.MeshStandardMaterial)({ roughness: o.r, metalness: o.m, envMap: env, side: T.DoubleSide }); m.color.setRGB(...o.c); m.name = n;
+      if (o.cc) { m.clearcoat = o.cc[0]; m.clearcoatRoughness = o.cc[1]; } if (o.o !== undefined) { m.transparent = true; m.opacity = o.o; m.depthWrite = false; }
+      if (o.map) m.map = tex(o.map, true); if (o.normalMap) { m.normalMap = tex(o.normalMap, false); m.normalScale.set(...o.ns); } if (o.roughnessMap) m.roughnessMap = m.metalnessMap = tex(o.roughnessMap, false); if (o.aoMap) m.aoMap = tex(o.aoMap, false);
+      if (o.e) { m.emissive.setRGB(...o.e); m.emissiveMap = tex(o.emissiveMap, true); m.emissiveIntensity = 1.6; } m.userData.env = CABIN.test(n) ? 0.55 : 1; mats[n] = m;
+    }
+    const b = mats.body_main; Object.assign(b, { normalMap: null, aoMap: mats.body_main.aoMap }); b.metalness = 0; b.roughness = 0.38; b.roughnessMap = b.metalnessMap = null; b.clearcoat = 1; b.clearcoatRoughness = 0.02;
+    b.userData.env = 0.75; Object.assign(mats.windows, { opacity: 0.55, roughness: 0.02 }); mats.windows.color.set('#05090b'); mats.windows.userData.env = 1.6;
+    auto.paint(hexes.body_main); auto.rims(hexes.rim_black); auto.calipers(hexes.brakes);
+    // give every material the same set of maps (plain ones where it has none), so they all share a few shaders:
+    // building a shader freezes the page for a moment, and thirty different ones froze it for seconds
+    const plain = c => { const t = new T.DataTexture(new Uint8Array(c), 1, 1); t.needsUpdate = true; return t; }, white = plain([255, 255, 255, 255]), level = plain([128, 128, 255, 255]);
+    for (const n in mats) { const m = mats[n]; if (!m.map) m.map = white; if (!m.normalMap) { m.normalMap = level; m.normalScale.set(0, 0); } if (!m.roughnessMap) m.roughnessMap = m.metalnessMap = white; if (!m.aoMap) m.aoMap = white; if (!m.emissiveMap) m.emissiveMap = white; }
+    let room = 0; for (const t of Object.values(made)) { renderer.initTexture(t); room += t.image.width ** 2; if (room > 9e5) { room = 0; await tick(); } } pics.forEach(p => p.close && p.close());
+
+    await warm();
+
+    M.wheel.forEach(w => { const h = node(root, ...w), d = new T.Group(); h.rotation.order = 'YXZ'; h.add(d); hubs.push(h); discs.push(d); }); hinge = M.hinge.ang;
+    for (const k of ['L', 'R']) { const s = k === 'R' ? 1 : -1; doors[k] = node(root, M.hinge.x * s, 0, M.hinge.z); doors[k].userData.s = s; }
+    const un = (q, n, size) => { const o = new Uint8Array(n * size); D.decodeVertexBuffer(o, n, size, cut(q)); return o.buffer; }, groups = {};
+    for (const p of M.prims) {
+      const g = new T.BufferGeometry(), io = new Uint8Array(p.i * p.w), pos = new Int16Array(un(p.p, p.v, 8)); D.decodeIndexBuffer(io, p.i, p.w, cut(p.x));
+      g.setIndex(new T.BufferAttribute(p.w === 2 ? new Uint16Array(io.buffer) : new Uint32Array(io.buffer), 1)); g.setAttribute('position', new T.BufferAttribute(pos, 4, true)); g.setAttribute('normal', new T.BufferAttribute(new Int16Array(un(p.n, p.v, 8)), 4, true));
+      if (p.u) { const u = new T.BufferAttribute(new Float32Array(un(p.u, p.v, 8)), 2); g.setAttribute('uv', u); if (mats[p.mat].aoMap) g.setAttribute('uv2', u); }
+      const box = new T.Box3(), v = new T.Vector3(); for (let i = 0; i < pos.length; i += 4) box.expandByPoint(v.set(pos[i], pos[i + 1], pos[i + 2])); box.min.divideScalar(32767); box.max.divideScalar(32767); g.boundingBox = box; g.boundingSphere = box.getBoundingSphere(new T.Sphere());
+      const m = new T.Mesh(g, mats[p.mat]), k = p.part, i = +k[1]; m.scale.setScalar(M.lim); m.raycast = () => {}; m.frustumCulled = false; m.receiveShadow = true; if (GLASS.test(p.mat) || p.mat === 'lights') m.renderOrder = 3;
+      const home = k[0] === 'w' && k !== 'wing' ? discs[i] : k[0] === 'b' && k !== 'body' ? hubs[i] : k === 'doorL' ? doors.L : k === 'doorR' ? doors.R : k === 'wing' ? wing : GLASS.test(p.mat) ? glass : CABIN.test(p.mat) ? cabin : shell;
+      if (home !== shell && home !== glass && home !== cabin && home !== wing) { const h = (home.parent === root ? home : home.parent).userData.home; m.position.copy(h).negate(); }
+      if (CABIN.test(p.mat)) skin.push(m); (groups[p.mat] = groups[p.mat] || []).push([home, m]);
+    }
+    // one material a frame, so the picture never freezes while the graphics card takes it in
+    for (const k in groups) { for (const [h, m] of groups[k]) h.add(m); await tick(); } await tick();
+    root.traverse(o => { if (o.isMesh) o.frustumCulled = true; }); auto.ready = true; if (auto.onready) auto.onready();
+  };
+
+  /* ---------- controls ---------- */
+  const hexes = { body_main: '#f7b500', rim_black: '#0b0c0d', brakes: '#b01217' };
+  // the lights in here are strong, so the paint is mixed a little deeper to land on the colour asked for
+  const tint = (n, hex) => { hexes[n] = hex; if (mats[n]) { const c = mats[n].color.set(hex); if (n === 'body_main') { const h = {}; c.getHSL(h); c.setHSL(h.h, Math.min(1, h.s * 1.1), h.l).multiplyScalar(0.62); } } };
+  auto.paint = hex => tint('body_main', hex); auto.calipers = hex => tint('brakes', hex);
+  auto.rims = hex => { tint('rim_black', hex); if (mats.rim_black) mats.rim_black.roughness = hex === '#0b0c0d' ? 0.25 : 0.5; };
+  auto.wing = k => { liftT = k; }; auto.doors = k => { doorT = k; }; auto.apart = k => { apartT = k; }; auto.steer = a => { steer = a; };
+  auto.roll = d => { for (const w of discs) w.rotation.x += d / auto.radius; };
+  // far: the cabin is too small to see, so it is not drawn. light: how lit the room is
+  auto.step = function (dt, calm, far, light) {
+    if (!discs.length) return; const go = (a, b, k) => calm ? b : a + (b - a) * (1 - Math.exp(-k * dt));
+    door = go(door, doorT, 4); lift = go(lift, liftT, 4); apart = go(apart, apartT, 7); const e = apart;
+    hubs.forEach((h, i) => { const q = h.userData.home; h.position.set(q.x + Math.sign(q.x) * 0.85 * e, q.y, q.z + Math.sign(q.z) * 0.25 * e); if (i < 2) h.rotation.y += (steer - h.rotation.y) * Math.min(1, dt * 12); });
+    for (const k in doors) { const d = doors[k], s = d.userData.s, q = d.userData.home; d.position.set(q.x + s * 0.75 * e, 0.42 * e, q.z); d.rotation.y = hinge * s * 1.25 * Math.max(door, e * 0.35); }
+    wing.position.set(0, 0.07 * lift + 0.45 * e, -0.02 * lift - 0.35 * e); wing.rotation.x = 0; shell.position.y = 0.95 * e; glass.position.y = 1.45 * e;
+    const show = !far || door > 0.05 || e > 0.05; if (skin.length && skin[0].visible !== show) skin.forEach(m => { m.visible = show; });
+    bright = 0.3 + 0.7 * light; if (Math.abs(bright - shade) > 0.01) { shade = bright; for (const n in mats) mats[n].envMapIntensity = mats[n].userData.env * bright; }
+  };
+  auto.state = () => ({ ready: auto.ready, door, lift, apart });
+  return auto;
 };

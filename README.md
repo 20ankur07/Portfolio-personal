@@ -6,7 +6,7 @@ A computer in a dark room, built with three.js. Click it and the screen becomes 
 - `swarm.js`: the living wallpaper (mountains and particles, drawn on the graphics card)
 - `room.js`: the 3D scene
 - `room-lite.js`: a CSS 3D room for browsers where WebGL is blocked
-- `porsche.js`, `car.js`: the car, its garage and the drive
+- `porsche.js`, `porsche-model.js`, `car.js`: the car, its garage and the drive. The model is [Porsche 911 with interior](https://sketchfab.com/3d-models/porsche-911-with-interior-877b1bc1739f4a2bb65d62fd7ffd9f75) by n.brizitskaya, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), simplified, compressed and split into moving parts. `car-light.webp` holds pictures of it for `room-lite.js`
 - `clips.js`: the dashboard clips
 - `music.js`: the music player
 - `zoom.js`: keeps everything sharp when someone zooms in

@@ -160,11 +160,11 @@ window.Room = (function () {
     plates.push({ pair, on: 0, t: 0, slot: 0 });
   });
 
-  /* ---------- toy car, nose along +z ---------- */
-  const car = group('garage', -0.5, 0.039, 0.7), auto = window.buildCar(T, renderer, car), wheels = auto.wheels;
-  const flat = (tex, w, h, z, o, add_) => { const m = add(car, new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: tex, transparent: true, opacity: o, depthWrite: false, blending: add_ ? T.AdditiveBlending : T.NormalBlending }), 0, 0.012, z, false); m.rotation.x = -Math.PI / 2; m.raycast = () => {}; return m; };
+  /* ---------- the 911, nose along +z. It arrives a moment after the room ---------- */
+  const car = group('garage', -0.5, 0.039, 0.7), auto = window.buildCar(T, renderer, car), under = []; auto.onready = () => { under.forEach(m => { m.visible = true; }); still = 0; };
+  const flat = (tex, w, h, z, o, add_) => { const m = add(car, new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: tex, transparent: true, opacity: o, depthWrite: false, blending: add_ ? T.AdditiveBlending : T.NormalBlending }), 0, 0.012, z, false); m.rotation.x = -Math.PI / 2; m.raycast = () => {}; m.visible = false; under.push(m); return m; };
   flat(paint(64, 64, g => { const q = g.createRadialGradient(32, 32, 6, 32, 32, 32); q.addColorStop(0, 'rgba(0,0,0,.75)'); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(0, 0, 64, 64); }), 0.72, 1.25, 0, 0.8);
-  flat(paint(64, 64, g => { const q = g.createRadialGradient(32, 62, 2, 32, 62, 56); q.addColorStop(0, 'rgba(255,226,160,1)'); q.addColorStop(1, 'rgba(255,226,160,0)'); g.fillStyle = q; g.beginPath(); g.moveTo(22, 64); g.lineTo(0, 0); g.lineTo(64, 0); g.lineTo(42, 64); g.fill(); }), 1.0, 1.4, 1.15, 0.2, true).rotation.z = Math.PI;
+  flat(paint(64, 64, g => { const q = g.createRadialGradient(32, 62, 2, 32, 62, 56); q.addColorStop(0, 'rgba(255,226,160,1)'); q.addColorStop(1, 'rgba(255,226,160,0)'); g.fillStyle = q; g.beginPath(); g.moveTo(22, 64); g.lineTo(0, 0); g.lineTo(64, 0); g.lineTo(42, 64); g.fill(); }), 1.0, 1.4, 1.15, 0.09, true).rotation.z = Math.PI;
   add(car, box(0.7, 0.6, 1.2), new T.MeshBasicMaterial({ visible: false }), 0, 0.3, 0, false);
   const flag = new T.Group(); flag.visible = false; scene.add(flag);
   const ringM = new T.MeshBasicMaterial({ color: '#ffd98a', transparent: true, opacity: 0.9 });
@@ -199,13 +199,13 @@ window.Room = (function () {
 
   /* ---------- camera ---------- */
   // hero: the computer in the dark. desk: the screen fills the page. home: the whole room. The rest are close-ups.
-  const V = (x, y, z) => new T.Vector3(x, y, z), slim = f => f === 'garage' || f === 'drive', onScreen = f => f === 'hero' || f === 'desk';
+  const V = (x, y, z) => new T.Vector3(x, y, z), slim = f => f === 'drive', onScreen = f => f === 'hero' || f === 'desk';
   const views = {
     home: [V(9.2, 6.9, 12.0), V(-0.15, 1.95, -0.5)], drive: [V(0.3, 9.4, 9.6), V(0, 0, 0.1)], garage: [V(0.95, 0.66, 2.05), V(-0.5, 0.17, 0.7)],
     skills: [V(4.7, 2.7, 6.6), V(2.95, 0.72, 1.8)], music: [V(1.55, 2.75, -0.6), V(0.75, 1.15, -3.4)], away: [V(1.95, 2.9, 2.6), V(1.95, 3.1, -4)]
   };
   const anchors = { work: V(-4.3, 2.85, 0.4), garage: V(-0.5, 0.6, 0.7), skills: V(2.95, 1.35, 1.5), music: V(0.6, 1.4, -3.4), away: V(2.4, 3.6, -3.8) };
-  let focus = 'hero', W = 1, H = 1, yaw = 0, pitch = 0, yawT = 0, pitchT = 0, mx = 0, my = 0, shX = 0, shY = 0, boot = calm ? 1 : 0;
+  let above = false, orbit = 0, focus = 'hero', W = 1, H = 1, yaw = 0, pitch = 0, yawT = 0, pitchT = 0, mx = 0, my = 0, shX = 0, shY = 0, boot = calm ? 1 : 0;
   const cp0 = V(1.6, 2.9, 2.6), cl = V(-4.4, 2.0, 0.4), tp = V(0, 0, 0), tl = V(0, 0, 0), sph = new T.Spherical(), LENS = 2 * Math.tan(16 * Math.PI / 180);
   const seen = () => { const a = W / H, h = Math.min(PH, PW / a) * 0.97; return [h * a, h]; };
   // on the scroll journey the camera is somewhere between two stops: trip = { a, b, t }
@@ -216,16 +216,18 @@ window.Room = (function () {
   }
   // moves the subject out from behind the text or panel
   function offset(f) {
-    const small = W <= 760; if (f === 'desk') return [0, 0]; if (f === 'hero') return small ? [0, H * 0.17] : [-W * 0.15, 0]; if (riding()) return small ? [0, H * 0.2] : [-W * 0.17, 0];
-    if (f === 'home') return [W * (small ? 0.07 : 0.005), 0]; if (f === 'garage') return [0, small ? H * 0.14 : 60]; if (f === 'drive') return [0, H * 0.17]; return small ? [0, H * 0.27] : [Math.min(460, W * 0.42) / 2, 0];
+    const small = W <= 760; if (f === 'desk') return [0, 0]; if (f === 'hero') return small ? [0, H * 0.17] : [-W * 0.15, 0]; if (riding() && f !== 'home') return small ? [0, H * 0.2] : [-W * 0.17, 0];
+    if (f === 'home') return [W * (small ? 0.07 : 0.005), 0]; if (f === 'garage' && small) return [0, H * 0.22]; if (f === 'drive') return [0, H * (above ? 0.17 : small ? 0.26 : 0.27)]; return small ? [0, H * 0.27] : [Math.min(460, W * 0.42) / 2, 0];
   }
   function pose(focus) {
     const a = W / H, small = W <= 760, v = views[focus];
     if (focus === 'desk') { tl.set(SX, SY, SZ); tp.set(SX + seen()[1] / LENS, SY, SZ); return; }
     if (focus === 'hero') { const d = Math.max((small ? 2.5 : 4.4) / a, 2.2) / LENS; tl.set(SX, small ? 1.98 : 1.93, SZ); tp.set(0.96, 0.1, small ? 0.1 : 0.27).normalize().multiplyScalar(d).add(tl); if (!calm) { tp.z -= mx * 0.28; tp.y -= my * 0.14; } return; }
+    // driving: right behind the car, unless asked for the view from above
+    if (focus === 'drive' && !above) { const s = Math.sin(car.rotation.y), c = Math.cos(car.rotation.y), d = small ? 3.1 : 2.05; tl.set(car.position.x + s * 0.55, 0.22, car.position.z + c * 0.55); tp.set(Math.max(-4.6, car.position.x - s * d), small ? 1.3 : 0.92, Math.max(-3.7, car.position.z - c * d)); return; }
     tl.copy(v[1]); tp.copy(v[0]).sub(v[1]);
-    if (focus === 'home') { tp.multiplyScalar(T.MathUtils.clamp(2.24 / a, 1.1, 3.05)); sph.setFromVector3(tp); sph.theta += yaw + mx * 0.05; sph.phi = T.MathUtils.clamp(sph.phi + pitch + my * 0.03, 0.55, 1.45); tp.setFromSpherical(sph); tl.y -= a < 1 ? 0.6 : 0.3; }
-    else { if (small && focus === 'garage') tp.set(0.55, 0.62, 1.75); const usable = slim(focus) || small ? a : a * 0.62, wantA = { drive: 2.75, garage: 1.36, skills: 1.4, away: 1.3 }[focus] || 1; tp.multiplyScalar(T.MathUtils.clamp(wantA / usable, 1, 2.6) * (small && !slim(focus) ? 1.1 : 1)); if (!calm) { const m = focus === 'garage' ? 0.4 : 1; tp.x += mx * 0.12 * m; tp.y -= my * 0.08 * m; } }
+    if (focus === 'home') { tp.multiplyScalar(T.MathUtils.clamp(2.24 / a, 1.1, 3.05)); sph.setFromVector3(tp); sph.theta += T.MathUtils.clamp(yaw + (riding() ? orbit : 0), -0.7, 0.78) + mx * 0.05; sph.phi = T.MathUtils.clamp(sph.phi + pitch + my * 0.03, 0.55, 1.45); tp.setFromSpherical(sph); tl.y -= a < 1 ? 0.6 : 0.3; }
+    else { if (small && focus === 'garage') tp.set(0.55, 0.62, 1.75); const usable = slim(focus) || small ? a : a * 0.62, wantA = { drive: 2.75, garage: 1.08, skills: 1.4, away: 1.3 }[focus] || 1; tp.multiplyScalar(T.MathUtils.clamp(wantA / usable, 1, 2.6) * (small && !slim(focus) ? 1.1 : 1)); if (!calm) { const m = focus === 'garage' ? 0.4 : 1; tp.x += mx * 0.12 * m; tp.y -= my * 0.08 * m; } }
     tp.add(tl);
   }
 
@@ -310,12 +312,13 @@ window.Room = (function () {
     moon.intensity = amps[3] * (1.4 - 0.5 * level.room); swarm.level(level.mon); monL.color.copy(swarm.colour.sun).lerp(swarm.colour.low, 0.55); monL.intensity = amps[4] * level.mon * (1.5 - level.room); halo.material.color.copy(swarm.colour.low).multiplyScalar(1.7).lerp(swarm.colour.sun, 0.22); halo.material.opacity = level.mon * (0.5 - 0.3 * level.room);
 
     spin = ease(spin, playing ? 3.5 : 0, 2, dt); disc.rotation.y -= spin * dt; arm.rotation.y = ease(arm.rotation.y, playing ? -0.62 : 0.05, 3, dt);
+    auto.step(dt, calm, cp0.distanceTo(car.position) > 6, level.room);
     const tt = calm ? 0 : time; dust.rotation.y = Math.sin(tt * 0.06) * 0.08; dust.position.y = Math.sin(tt * 0.2) * 0.12;
         // shadows are the slow part, so while plates move they follow every third frame, then once more at rest
     if (movePlates(dt)) stir = 6; if (frames < 4 || (stir > 0 && (--stir === 0 || frames % 5 === 0))) renderer.shadowMap.needsUpdate = true;
 
     yaw = ease(yaw, yawT, 7, dt); pitch = ease(pitch, pitchT, 7, dt); target();
-    const ride = riding(), k = calm ? 1 : 1 - Math.exp(-(boot < 1 ? 2.2 : ride && trip.fast > 0.5 ? 8 : 3.4) * dt); if (ride) trip.fast = Math.min(1, trip.fast + dt); cp0.lerp(tp, k); cl.lerp(tl, k); camera.position.copy(cp0); camera.lookAt(cl);
+    const ride = riding(), k = calm ? 1 : 1 - Math.exp(-(boot < 1 ? 2.2 : ride && trip.fast > 0.5 ? 8 : focus === 'drive' ? 5 : 3.4) * dt); if (ride) trip.fast = Math.min(1, trip.fast + dt); cp0.lerp(tp, k); cl.lerp(tl, k); camera.position.copy(cp0); camera.lookAt(cl);
     const mv = cp0.distanceTo(tp) + cl.distanceTo(tl), busy = mv > (sharp ? 0.3 : 0.05) || (down && down.far) || boot < 1 || focus === 'drive';
     still = busy ? 0 : still + dt; const vw = window.View();
     if (vw.z !== zm || vw.x !== zx || vw.y !== zy) { zm = vw.z; zx = vw.x; zy = vw.y; canvas.style.cssText = zm > 1 ? `left:${zx}px;top:${zy}px;width:${W / zm}px;height:${H / zm}px` : ''; }
@@ -326,7 +329,7 @@ window.Room = (function () {
     dust.material.size = 0.024 * zm;
     camera.setViewOffset(W, H, shX + zx, shY + zy, W / zm, H / zm); camera.updateMatrixWorld();
     // the wallpaper only runs while someone can see it
-    if (dim || focus === 'home' || (ride ? onScreen(trip.a) || onScreen(trip.b) : mv > 0.1)) swarm.step(dt, renderer.domElement.height * camera.projectionMatrix.elements[5] * 0.5, calm);
+    if (dim || near === 'home' || (ride ? onScreen(trip.a) || onScreen(trip.b) : mv > 0.1)) swarm.step(dt, renderer.domElement.height * camera.projectionMatrix.elements[5] * 0.5, calm);
     composer ? composer.render() : renderer.render(scene, camera); onFrame();
   }
 
@@ -334,22 +337,23 @@ window.Room = (function () {
     phone, anchors, start() {
       arrange();
       // draw the whole room once, out of sight, so nothing has to load in the middle of a scroll
-      const v = views.home; camera.position.copy(v[0]).multiplyScalar(1.3); camera.lookAt(v[1]); camera.updateMatrixWorld(); renderer.shadowMap.needsUpdate = true; swarm.step(0.01, 700, false); renderer.render(scene, camera); clock.getDelta(); frame();
+      const v = views.home; camera.position.copy(v[0]).multiplyScalar(1.3); camera.lookAt(v[1]); camera.updateMatrixWorld(); renderer.shadowMap.needsUpdate = true; swarm.step(0.01, 700, false); renderer.render(scene, camera); clock.getDelta(); frame(); setTimeout(() => rm.fetchCar(), 400);
     },
+    fetchCar() { auto.load().catch(e => { auto.asked = false; console.warn(e); }); },
     focus(k) { focus = k; if (trip) trip.fast = 0; hovered = null; canvas.classList.remove('hot'); arrange(); },
     onPick(f) { onPick = f; }, onHover(f) { onHover = f; }, onFrame(f) { onFrame = f; }, onSpin(f) { onSpin = f; },
     travel(a, b, t, p) { if (!trip) trip = { fast: 0, p }; const was = place(); if (p !== trip.p) still = 0; disc.rotation.y -= (p - trip.p) * 5; trip.a = a; trip.b = b; trip.t = t; trip.p = p; if (place() !== was) arrange(); },
-    pickAt: pick,
+    pickAt: pick, turn(dx, dy) { still = 0; yawT = T.MathUtils.clamp(yawT - dx / W * 1.9, -0.9, 0.9); pitchT = T.MathUtils.clamp(pitchT - dy / H, -0.35, 0.25); }, orbit(a) { orbit = a; },
     // shape: what the particles form. stage: the free part of the page, as centre x, centre y, width and height from 0 to 1
     shape(k) { kind = k; arrange(); }, stage(x, y, w, h) { stage = [x, y, w, h]; arrange(); }, wallpaper(i) { swarm.wallpaper(i); },
     tier(n) { tier = n; since = Infinity; size(); },
     plate(i, on) { const q = plates[i]; if (!!q.on === !!on) return; if (on) { const used = plates.filter(p => p.on).map(p => p.slot); let s = 0; while (used.includes(s)) s++; q.slot = s; } q.on = on ? 1 : 0; },
-    car(x, z, a, steer) { const d = Math.hypot(x - car.position.x, z - car.position.z) * (Math.sin(a) * (x - car.position.x) + Math.cos(a) * (z - car.position.z) < 0 ? -1 : 1); car.position.x = x; car.position.z = z; car.rotation.y = a; wheels.forEach((w, i) => { w.rotation.order = 'YXZ'; w.rotation.x += d / auto.radius; w.rotation.y = i % 2 ? steer : 0; }); beam.material.opacity = 0.7 + Math.sin(time * 4) * 0.25; },
+    car(x, z, a, steer) { const d = Math.hypot(x - car.position.x, z - car.position.z) * (Math.sin(a) * (x - car.position.x) + Math.cos(a) * (z - car.position.z) < 0 ? -1 : 1); car.position.x = x; car.position.z = z; car.rotation.y = a; if (d) auto.roll(d); auto.steer(steer); beam.material.opacity = (above ? 0.7 : 0.3) + Math.sin(time * 4) * 0.12; },
     stop(p) { flag.visible = !!p; if (p) flag.position.set(p[0], 0.02, p[1]); },
-    wing(k) { auto.wing(k); }, colour(hex) { auto.paint(hex); },
+    wing(k) { auto.wing(k); }, colour(hex) { auto.paint(hex); }, rims(hex) { auto.rims(hex); }, calipers(hex) { auto.calipers(hex); }, doors(k) { auto.doors(k); }, apart(k) { auto.apart(k); }, above(v) { above = v; },
     lift() { liftT = 3.2; }, spin(on) { playing = on; }, lamp() { lampOn = !lampOn; }, pause(p) { paused = p; },
     project(k) { v3.copy(anchors[k]).project(camera); return { x: zx + (v3.x + 1) / 2 * W / zm, y: zy + (1 - v3.y) / 2 * H / zm, W, H }; },
-    repaint() { poster.redo(); }, ready() { return boot >= 1; }, stats() { return { zoom: zm, detail, focus, near, cam: cp0.toArray().map(n => +n.toFixed(2)), kind, sharp, rest, frames, time, tier, gpu, pr: renderer.getPixelRatio(), W, H, calls: renderer.info.render.calls, tris: renderer.info.render.triangles }; }
+    repaint() { poster.redo(); }, ready() { return boot >= 1; }, stats() { return { car: auto.state(), zoom: zm, detail, focus, near, cam: cp0.toArray().map(n => +n.toFixed(2)), kind, sharp, rest, frames, time, tier, gpu, pr: renderer.getPixelRatio(), W, H, calls: renderer.info.render.calls, tris: renderer.info.render.triangles }; }
   };
   return rm;
 })();
