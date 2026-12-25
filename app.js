@@ -6,13 +6,14 @@
   const panel = $('#panel'), pbody = $('#pbody'), title = $('#ptitle'), fast = $('#fast'), spots = $('#spots'), dock = $('#dock'), wide = () => innerWidth > 760;
   const links = `<div class="row"><a class="btn go" href="mailto:${esc(C.email)}">${esc(C.email)}</a><a class="btn" href="${esc(C.linkedin)}" target="_blank" rel="noopener">LinkedIn</a><a class="btn" href="${esc(C.github)}" target="_blank" rel="noopener">GitHub</a><a class="btn" href="${esc(C.resume)}" target="_blank" rel="noopener">Resume</a></div>`;
   const aboutHTML = `<img class="portrait" src="photos/suit.jpg?v=12" width="570" height="760" alt="${esc(C.name)} in a dark suit, smiling"><p>${esc(C.about.text)}</p><dl>${C.about.items.map(([t, d]) => `<dt>${esc(t)}</dt><dd>${esc(d)}</dd>`).join('')}<dt>Off the clock</dt><dd>${esc(C.about.offTheClock)}</dd></dl>`;
+  const credit = (k => `<p class="soft note">3D car: <a href="${k.link}" target="_blank" rel="noopener">${esc(k.name)}</a> by ${esc(k.author)}, <a href="${k.licenceLink}" target="_blank" rel="noopener">${esc(k.licence)}</a>, simplified.</p>`)(C.carCredit);
   $('#role').textContent = C.name + ', ' + C.role.toLowerCase(); $('#hello h1').textContent = C.tagline;
 
   /* ---------- windows ---------- */
   // at: where it opens. desk = on the computer, both = on the computer or at the object in the room, room = always at the object
   const loaded = new Set(), things = {
     work: { label: 'Work', title: 'Work', at: 'desk', wide: true, open: openWork, icon: '<rect x="3" y="7.5" width="18" height="12" rx="2.2"/><path d="M8.5 7.5V6a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v1.5M3 12.8h18"/>' },
-    about: { label: 'About', title: 'About me', at: 'desk', open() { pbody.innerHTML = aboutHTML + links; }, icon: '<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.6-4.2 3.6-6 7.500-6s6.900 1.800 7.500 6"/>' },
+    about: { label: 'About', title: 'About me', at: 'desk', open() { pbody.innerHTML = aboutHTML + links + credit; }, icon: '<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.6-4.2 3.6-6 7.500-6s6.900 1.800 7.500 6"/>' },
     skills: { label: 'Skills', title: 'Load the bar', at: 'room', icon: '<path d="M7 12h10M7 6.500v11M17 6.500v11M3.800 9v6M20.200 9v6"/>', open() {
       pbody.innerHTML = `<p>Each plate is something I bring. Load them and see what it adds up to.</p><p><span id="load"></span></p><div class="plates">${C.skills.map((s, i) => `<button data-i="${i}" style="--c:${s.color}"><i></i><b>${esc(s.name)}, ${s.kg} kg a side</b><small>${esc(s.proof)}</small></button>`).join('')}</div><div class="row"><button class="btn go" id="lift">Lift it</button><button class="btn" id="all">Load everything</button></div>`;
       const show = () => { pbody.querySelectorAll('[data-i]').forEach(b => b.setAttribute('aria-pressed', loaded.has(+b.dataset.i))); $('#load').textContent = 20 + 2 * [...loaded].reduce((a, i) => a + C.skills[i].kg, 0) + ' kg'; $('#all').textContent = loaded.size === C.skills.length ? 'Clear the bar' : 'Load everything'; };
@@ -70,7 +71,7 @@
   fast.innerHTML = `<div class="wrap"><div class="row" style="margin:0"><button class="btn go" id="toroom">Open the 3D version</button><a class="btn" href="${esc(C.resume)}" target="_blank" rel="noopener">Resume</a></div>
     <img class="portrait" src="photos/suit.jpg?v=12" width="570" height="760" alt="${esc(C.name)} in a dark suit, smiling"><h1 tabindex="-1">${esc(C.name)}</h1><p class="lead">${esc(C.role)}. ${esc(C.about.text)}</p>${links.replace(/<a class="btn" href="[^"]*pdf"[^>]*>Resume<\/a>/, '')}
     <h2>Work</h2>${C.cases.map((c, i) => `${i && C.cases[i - 1].group === c.group ? '' : `<h3 class="grp">${esc(c.group)}</h3>`}<article><strong>${c.summary ? '' : esc(c.big)}</strong><div><h3>${esc(c.title)}</h3>${c.summary ? `<p>${esc(c.summary)}</p>` : `<p>${esc(c.problem)}</p><p>${esc(c.did)}</p><p><b>${esc(c.result)}</b></p>`}</div></article>`).join('')}
-    <h2>Skills</h2><dl>${C.skills.map(s => `<dt>${esc(s.name)}</dt><dd>${esc(s.proof)}</dd>`).join('')}</dl><h2>Experience and education</h2><dl>${C.about.items.map(([t, d]) => `<dt>${esc(t)}</dt><dd>${esc(d)}</dd>`).join('')}</dl></div>`;
+    <h2>Skills</h2><dl>${C.skills.map(s => `<dt>${esc(s.name)}</dt><dd>${esc(s.proof)}</dd>`).join('')}</dl><h2>Experience and education</h2><dl>${C.about.items.map(([t, d]) => `<dt>${esc(t)}</dt><dd>${esc(d)}</dd>`).join('')}</dl>${credit}</div>`;
   if (R) $('#toroom').onclick = () => go(base); else $('#toroom').remove();
 
   /* ---------- the wallpaper follows what is open ---------- */

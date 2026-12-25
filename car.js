@@ -56,18 +56,10 @@ window.Drive = (function () {
 
   return {
     tick, nudge(d) { car.a += d; push = Math.max(-5, Math.min(5, push * 0.6 + d * 14)); },
-    // the realistic model, in Sketchfab's viewer. Loaded only when asked for, and the room rests meanwhile
-    real() {
-      const S = window.CONTENT.showroom, d = document.createElement('dialog'); d.id = 'showroom'; d.setAttribute('aria-label', S.name);
-      d.innerHTML = `<div class="bar"><h2>${S.name}</h2><button class="btn">Close</button></div><iframe title="${S.name}, 3D model" allow="autoplay; fullscreen; xr-spatial-tracking" allowfullscreen src="https://sketchfab.com/models/${S.id}/embed?autostart=1&ui_theme=dark&dnt=1"></iframe><p>Drag to turn it, scroll to zoom. <a href="${S.link}" target="_blank" rel="noopener">${S.name}</a> by <a href="${S.authorLink}" target="_blank" rel="noopener">${S.author}</a> on <a href="https://sketchfab.com" target="_blank" rel="noopener">Sketchfab</a></p>`;
-      d.querySelector('button').onclick = () => d.close(); d.onclick = e => { if (e.target === d) d.close(); }; d.addEventListener('keydown', e => { if (e.key === 'Escape') e.stopPropagation(); });
-      d.addEventListener('close', () => { d.remove(); R.pause(false); }); document.body.append(d); d.showModal(); R.pause(true);
-    },
     show(el, drive) {
-      const K = window.CONTENT.carCredit, link = (u, t) => `<a href="${u}" target="_blank" rel="noopener">${t}</a>`;
-      el.innerHTML = `${R.lite ? '' : `<div class="build"><div><b>Paint</b>${swatches()}</div>${set('rims', 'Rims') + set('calipers', 'Brakes')}</div>`}<div class="row"><button class="btn go" id="godrive">Drive it</button>${R.lite ? '' : '<button class="btn" id="doors">Open the doors</button>'}${R.lite ? '' : '<button class="btn" id="wing">Raise the wing</button><button class="btn" id="apart">Take it apart</button>'}<button class="btn" id="real">See a Carrera GTS</button></div><p class="soft note">Drag to turn it. 3D model: ${link(K.link, K.name)} by ${K.author}, ${link(K.licenceLink, K.licence)}, simplified.</p>`; el.querySelector('#real').onclick = this.real; if (R.fetchCar) R.fetchCar();
+      el.innerHTML = `<p>${window.CONTENT.journey.garage.text}</p>${R.lite ? '' : `<div class="build"><div><b>Paint</b>${swatches()}</div>${set('rims', 'Rims') + set('calipers', 'Brakes')}</div>`}<div class="row"><button class="btn go" id="godrive">Drive it</button>${R.lite ? '' : '<button class="btn" id="doors">Open the doors</button>'}${R.lite ? '' : '<button class="btn" id="wing">Raise the wing</button>'}</div>`; if (R.fetchCar) R.fetchCar();
       const flip = (id, f, a, b) => { const q = el.querySelector(id); if (!q) return; let v = false; q.setAttribute('aria-pressed', false); q.onclick = () => { v = !v; f(v ? 1 : 0); q.textContent = v ? b : a; q.setAttribute('aria-pressed', v); }; };
-      flip('#doors', R.doors, 'Open the doors', 'Close the doors'); flip('#wing', R.wing, 'Raise the wing', 'Lower the wing'); flip('#apart', R.apart, 'Take it apart', 'Put it together');
+      flip('#doors', R.doors, 'Open the doors', 'Close the doors'); flip('#wing', R.wing, 'Raise the wing', 'Lower the wing');
       el.querySelectorAll('[data-set]').forEach(b => b.onclick = () => { const k = b.dataset.set, i = +b.dataset.i; chosen[k] = i; R[k](SETS[k][i][1]); el.querySelectorAll(`[data-set=${k}]`).forEach(o => o.setAttribute('aria-pressed', +o.dataset.i === i)); });
       el.querySelectorAll('[data-hex]').forEach(b => b.onclick = () => colour(b.dataset.hex)); colour(hex); el.querySelector('#godrive').onclick = drive;
     },

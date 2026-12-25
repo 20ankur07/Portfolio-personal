@@ -100,18 +100,13 @@ window.CONTENT = {
     ],
     music: { title: 'Now playing', text: 'Loser by Tame Impala, and three more. It keeps playing while you scroll.' },
     skills: { text: 'Every plate is a skill. Keep scrolling to load the bar.' },
-    garage: { title: 'The dream car', text: 'Porsche 911 Turbo S. Scroll and it comes together, piece by piece.' },
+    garage: { title: 'The dream car', text: 'Porsche 911 Turbo S. One day I will own it. For now, it sits on my floor.' },
     room: { title: 'My room', text: 'Scroll to move around. Click anything to open it.' },
     contact: { title: "Let's talk", text: 'I am looking for AI product manager, technical product manager and associate product manager roles.' }
   },
 
-  /* The 3D car in the garage. Its licence asks for this credit to stay visible. */
+  /* The 3D car in the garage. Its licence asks for this credit, shown at the end of About and of the quick version. */
   carCredit: { name: 'Porsche 911 with interior', link: 'https://sketchfab.com/3d-models/porsche-911-with-interior-877b1bc1739f4a2bb65d62fd7ffd9f75', author: 'n.brizitskaya', licence: 'CC BY 4.0', licenceLink: 'https://creativecommons.org/licenses/by/4.0/' },
-  /* A second car, shown in Sketchfab's own viewer. Credit has to stay visible here too. */
-  showroom: {
-    name: '2025 Porsche 911 Carrera GTS', id: '2c3760d955e44cbfa1115564c9191b5d', link: 'https://sketchfab.com/3d-models/2025-porsche-911-carrera-gts-2c3760d955e44cbfa1115564c9191b5d',
-    author: 'NLM', authorLink: 'https://sketchfab.com/NLM-Group'
-  },
 
   /* Put new pictures in the photos folder and list them here */
   travel: {

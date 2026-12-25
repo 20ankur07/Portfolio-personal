@@ -36,7 +36,7 @@ window.Journey = (function () {
   spots.addEventListener('wheel', e => { if (!e.ctrlKey) trip.scrollTop += e.deltaY * (e.deltaMode ? 30 : 1); }, { passive: true });
   trip.addEventListener('click', e => {
     if (drag && drag.far) { drag = null; return; }
-    const b = e.target.closest('[data-act]'); if (b) { if (b.dataset.act === 'play') M.toggle(); else if (b.dataset.act === 'real') window.Drive.real(); else act(b.dataset.act, b); return; } if (e.target.closest('a,button')) return;
+    const b = e.target.closest('[data-act]'); if (b) { if (b.dataset.act === 'play') M.toggle(); else act(b.dataset.act, b); return; } if (e.target.closest('a,button')) return;
     const s = stops[Math.max(0, open)], k = R.pickAt(e); if (s.view === 'home') { if (k === 'lamp') R.lamp(); else if (R.anchors[k]) act(k === 'work' ? 'desk' : k, trip); return; } if (!open && k === 'work') act('desk', trip); else if (s.pick && s.view !== 'desk' && k === s.view) act(s.pick, trip);
   });
   let looked = 0; trip.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || performance.now() - looked < 80) return; looked = performance.now(); const k = e.target.closest('a,button') ? null : R.pickAt(e), s = stops[Math.max(0, open)]; if (s.view === 'home') { over(k); trip.classList.toggle('hot', !!k && k !== 'chair'); return; } trip.classList.toggle('hot', open ? !!s.pick && s.view !== 'desk' && k === s.view : k === 'work'); });
