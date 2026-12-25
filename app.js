@@ -79,9 +79,9 @@
   function form(k) { formed = k; if (R) R.shape(k); }
   // give the particles the largest part of the desktop that the window leaves free
   function room() {
-    if (!R || view !== 'desk') return; const W = innerWidth, H = innerHeight;
+    if (!R || view !== 'desk') return; const g = window.Glass(), H = innerHeight;
     if (panel.hidden) return R.stage(0.5, 0.42, 1, 0.84); if (!wide()) { const t = panel.offsetTop / H; return R.stage(0.5, (t + 0.08) / 2, 1, t - 0.08); }
-    const l = (panel.offsetLeft + shift.x) / W, r = 1 - l - panel.offsetWidth / W; l >= r ? R.stage(l / 2, 0.44, l, 0.84) : R.stage(1 - r / 2, 0.44, r, 0.84);
+    const l = (panel.offsetLeft + shift.x - g.x) / g.w, r = 1 - l - panel.offsetWidth / g.w; l >= r ? R.stage(l / 2, 0.44, l, 0.84) : R.stage(1 - r / 2, 0.44, r, 0.84);
   }
   const wallBtn = $('#wall'), setWall = i => { wallAt = i; if (R) R.wallpaper(i); body.dataset.wall = i; wallBtn.querySelector('span').textContent = window.Walls[i].name; };
   wallBtn.onclick = () => setWall((wallAt + 1) % window.Walls.length);
@@ -90,7 +90,7 @@
   const shift = { x: 0, y: 0 }, bar = panel.querySelector('.bar'); let grab = null;
   const move = (x, y) => { shift.x = x; shift.y = y; panel.style.translate = `${x}px ${y}px`; };
   bar.addEventListener('pointerdown', e => { if (e.target.closest('button') || !wide() || view !== 'desk') return; grab = { x: e.clientX - shift.x, y: e.clientY - shift.y }; bar.setPointerCapture(e.pointerId); });
-  bar.addEventListener('pointermove', e => { if (!grab) return; const L = panel.offsetLeft, T = panel.offsetTop, w = panel.offsetWidth; move(Math.max(16 - L, Math.min(innerWidth - w - L - 16, e.clientX - grab.x)), Math.max(70 - T, Math.min(innerHeight - T - 120, e.clientY - grab.y))); room(); });
+  bar.addEventListener('pointermove', e => { if (!grab) return; const L = panel.offsetLeft, T = panel.offsetTop, w = panel.offsetWidth, g = window.Glass(); move(Math.max(g.x + 12 - L, Math.min(g.x + g.w - w - L - 12, e.clientX - grab.x)), Math.max(g.y + 62 - T, Math.min(g.y + g.h - T - 110, e.clientY - grab.y))); room(); });
   for (const n of ['pointerup', 'pointercancel']) bar.addEventListener(n, () => { grab = null; });
   addEventListener('resize', () => { move(0, 0); room(); });
 
@@ -135,10 +135,10 @@
     const k = b.dataset.app; b.onclick = () => { from = b; go(cur === k ? base : k); };
     b.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse' && R && !cur) R.shape(k); }); b.addEventListener('focus', () => { if (R && !cur && b.matches(':focus-visible')) R.shape(k); });
   });
-  dock.addEventListener('focusout', () => { if (R && !cur) R.shape(formed); });
+  dock.addEventListener('focusout', () => { if (R && !cur && view === 'desk') R.shape(formed); });
   // icons grow towards the cursor
   dock.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || calm) return; dock.querySelectorAll('button').forEach(b => { const d = (e.clientX - (b.offsetLeft + dock.offsetLeft + b.offsetWidth / 2)) / 90; b.style.setProperty('--s', (1 + 0.38 * Math.exp(-d * d)).toFixed(3)); }); });
-  dock.addEventListener('pointerleave', () => { dock.querySelectorAll('button').forEach(b => b.style.removeProperty('--s')); if (R) R.shape(formed); });
+  dock.addEventListener('pointerleave', () => { dock.querySelectorAll('button').forEach(b => b.style.removeProperty('--s')); if (R && view === 'desk') R.shape(formed); });
 
   if (R && R.lite) { const n = document.createElement('p'); n.id = 'lightnote'; n.textContent = 'Light version, because ' + R.why + '. '; const b = document.createElement('button'); b.textContent = 'Try full 3D'; b.onclick = () => { try { sessionStorage.removeItem('light'); } catch (e) {} location.reload(); }; n.append(b); $('header').after(n); }
   if (R) {

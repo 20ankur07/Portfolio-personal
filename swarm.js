@@ -38,7 +38,17 @@
     { name: 'Aurora', top: '#03100f', low: '#123b43', sun: '#2c8f88', far: '#17434b', near: '#020809', a: '#e6fff4', b: '#5fe0b4', aurora: 1 },
     { name: 'Lavender', top: '#0c0a16', low: '#6c6394', sun: '#c9b8ff', far: '#544c78', near: '#0a0813', a: '#f5f0ff', b: '#a994f5', aurora: 0.12 }
   ];
-  window.Walls = WALLS;
+  /* Where the computer screen sits on the page while its desktop is open, in CSS pixels. Wide pages show the whole monitor;
+   narrow ones (phones) are filled by the screen. The same numbers go to the stylesheet, for the dock and windows. */
+window.Glass = (function () {
+  let key = '', g = null;
+  return function () {
+    const W = document.documentElement.clientWidth, H = document.documentElement.clientHeight; if (key === W + 'x' + H) return g; key = W + 'x' + H;
+    const framed = W > 760 && W / H > 1.2, h = framed ? Math.min(H - 24 - 62, (W - 72) * 9 / 16) : H, w = framed ? h * 16 / 9 : W, x = (W - w) / 2, y = framed ? 24 + (H - 86 - h) * 0.45 : 0;
+    g = { framed, x, y, w, h }; const s = document.documentElement.style; for (const [k, v] of [['--gx', x], ['--gy', y], ['--gw', w], ['--gb', H - y - h]]) s.setProperty(k, v.toFixed(1) + 'px'); return g;
+  };
+})(); window.Glass(); addEventListener('resize', window.Glass);
+window.Walls = WALLS;
 
   window.makeSwarm = function (T, renderer, phone) {
     const gl2 = renderer.capabilities.isWebGL2, SIDE = phone ? 128 : 160, N = SIDE * SIDE, type = gl2 && renderer.extensions.get('EXT_color_buffer_float') ? T.FloatType : T.HalfFloatType;

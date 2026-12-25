@@ -158,18 +158,21 @@ body:not([data-place=hero]) :is(#trip,.cap,.cap.on){visibility:hidden}
 
 
 /* ---------- desktop ---------- */
-#dock{position:fixed;left:50%;translate:-50% 0;bottom:18px;z-index:5;display:flex;gap:4px;padding:8px;border-radius:24px;background:rgba(10,14,28,.62);backdrop-filter:blur(18px) saturate(1.3);border:1px solid rgba(255,255,255,.14);transition:opacity .4s .25s,transform .6s .2s cubic-bezier(.2,1.1,.3,1),visibility 0s;outline:0}
+/* on wide pages the desktop sits inside the monitor: header, dock and windows all follow its edges */
+@media(min-width:761px){header{transition:left .45s,right .45s,top .45s,padding .45s}[data-place=desk] header,.onglass header{inset:var(--gy) var(--gx) auto;padding:12px 20px}.cap.onglass{left:calc(var(--gx) + var(--gw)*.045);width:min(var(--gw)*.4,540px)}.cap.onglass::before{display:none}}
+.scrim{position:absolute;left:var(--gx);top:var(--gy);width:var(--gw);bottom:var(--gb);background:linear-gradient(90deg,rgba(5,9,18,.9) 28%,transparent 60%);opacity:0;transition:opacity .2s;pointer-events:none}.scrim.on{opacity:1;transition:opacity .6s .2s}@media(max-width:760px){.scrim{display:none}}
+#dock{position:fixed;left:50%;translate:-50% 0;bottom:calc(var(--gb) + 14px);z-index:5;display:flex;gap:4px;padding:8px;border-radius:24px;background:rgba(10,14,28,.62);backdrop-filter:blur(18px) saturate(1.3);border:1px solid rgba(255,255,255,.14);transition:opacity .4s .25s,transform .6s .2s cubic-bezier(.2,1.1,.3,1),visibility 0s;outline:0}
 body:not([data-place=desk]) #dock{opacity:0;visibility:hidden;transform:translateY(90px);transition:opacity .2s,transform .3s,visibility 0s .3s}
 #dock button{background:none;border:0;border-radius:16px;width:72px;height:66px;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:13px;font-weight:600;position:relative}
 #dock svg{width:29px;height:29px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;transform-origin:50% 100%;transform:translateY(calc((1 - var(--s,1))*8px)) scale(var(--s,1));transition:transform .16s ease-out}
 #dock button:hover,#dock .open{background:rgba(255,255,255,.12)}#dock .open{color:var(--butter)}
-#wall{position:fixed;left:max(16px,2.4vw);bottom:26px;z-index:3;display:flex;align-items:center;gap:10px;background:rgba(10,14,28,.62);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.14);border-radius:999px;min-height:44px;padding:0 16px 0 8px;font-weight:600;font-size:14px;transition:opacity .4s}
+#wall{position:fixed;left:calc(var(--gx) + 20px);bottom:calc(var(--gb) + 20px);z-index:3;display:flex;align-items:center;gap:10px;background:rgba(10,14,28,.62);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.14);border-radius:999px;min-height:44px;padding:0 16px 0 8px;font-weight:600;font-size:14px;transition:opacity .4s}
 #wall i{width:28px;height:28px;border-radius:50%;background:linear-gradient(#5a4a74,#ff9a72)}[data-wall="1"] #wall i{background:linear-gradient(#5fe0b4,#123b43)}[data-wall="2"] #wall i{background:linear-gradient(#6c6394,#c9b8ff)}
 #wall:hover{border-color:var(--ink)}body:not([data-place=desk]) #wall{opacity:0;visibility:hidden}
 
 /* ---------- windows ---------- */
-#panel.win{top:78px;bottom:112px;max-height:none;width:min(500px,42vw);height:max-content;max-height:calc(100dvh - 190px);background:rgba(14,18,34,.86);backdrop-filter:blur(26px) saturate(1.3);border:1px solid rgba(255,255,255,.13);animation:none}
-#panel.win.big{width:min(960px,63vw);height:auto;max-height:none}
+#panel.win{top:calc(var(--gy) + 70px);right:calc(var(--gx) + 20px);bottom:calc(var(--gb) + 104px);width:min(500px,var(--gw)*.42);height:max-content;max-height:calc(100dvh - var(--gy) - var(--gb) - 174px);background:rgba(14,18,34,.86);backdrop-filter:blur(26px) saturate(1.3);border:1px solid rgba(255,255,255,.13);animation:none}
+#panel.win.big{width:min(960px,var(--gw)*.68);height:auto;max-height:none}
 .win .bar{cursor:grab;touch-action:none;user-select:none}.win .bar:active{cursor:grabbing}
 .win #close{background:rgba(255,255,255,.12)}.win #close:hover{background:var(--coral)}
 .win{--deep:rgba(0,0,0,.3);--line:rgba(255,255,255,.16);--panel:rgba(255,255,255,.07)}
@@ -188,13 +191,14 @@ body:not([data-place=desk]) #dock{opacity:0;visibility:hidden;transform:translat
   #dock{bottom:12px;gap:0;padding:6px;width:calc(100vw - 20px);justify-content:space-between}#dock button{width:auto;flex:1;height:58px;font-size:11px}#dock svg{width:25px;height:25px}
   .in #dock,.in #wall{opacity:0!important;visibility:hidden!important}
   #wall{bottom:94px;left:50%;translate:-50% 0}
-  #panel.win,#panel.win.big{top:auto;bottom:0;width:auto;height:62dvh;max-height:none;border-width:1px 0 0}
+  #panel.win,#panel.win.big{top:auto;right:0;bottom:0;width:auto;height:62dvh;max-height:none;border-width:1px 0 0}
   .big #pbody{overflow:auto}.wk{display:block;height:auto}.wk nav{padding:0 10px 18px;overflow:visible}.wk.one nav,.wk:not(.one) .case{display:none}.case{border:0;padding:0 18px 24px;overflow:visible}.case .back{display:inline-flex;margin:0 0 16px}
   .cview{aspect-ratio:4/5}.scores label{grid-template-columns:128px minmax(0,1fr) 42px}
 }
 
 /* ---------- the same desktop in the light version ---------- */
-.flat{position:fixed;inset:0;opacity:0;visibility:hidden;transition:opacity .6s .35s,visibility 0s .95s;pointer-events:none}.flat.on{opacity:1;visibility:visible;transition:opacity .6s .5s,visibility 0s .5s}.flat canvas{position:absolute;inset:0;width:100%;height:100%}
+#lite.dim[data-focus=desk]::before{background:rgba(3,7,14,.45)}@media(min-width:761px){.flat{outline:12px solid #14181d;border-radius:2px}}
+.flat{position:fixed;left:var(--gx);top:var(--gy);right:var(--gx);bottom:var(--gb);overflow:hidden;opacity:0;visibility:hidden;transition:opacity .6s .35s,visibility 0s .95s;pointer-events:none}.flat.on{opacity:1;visibility:visible;transition:opacity .6s .5s,visibility 0s .5s}.flat canvas{position:absolute;inset:0;width:100%;height:100%}
 .ridges{position:absolute;inset:0;width:100%;height:100%;background:linear-gradient(var(--w1,#070b1d),var(--w2,#5a4a74) 58%,var(--w3,#a5695f) 78%)}.ridges circle{fill:#ffd9c2}.ridges path{transition:fill .8s}
 .r0{fill:var(--w4,#4d466f)}.r1{fill:color-mix(in srgb,var(--w4,#4d466f) 55%,var(--w5,#070a16))}.r2{fill:color-mix(in srgb,var(--w4,#4d466f) 25%,var(--w5,#070a16))}.r3{fill:var(--w5,#070a16)}
 [data-wall="1"]{--w1:#03100f;--w2:#123b43;--w3:#2c8f88;--w4:#17434b;--w5:#020809}[data-wall="2"]{--w1:#0c0a16;--w2:#6c6394;--w3:#a79ad8;--w4:#544c78;--w5:#0a0813}

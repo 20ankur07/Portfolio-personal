@@ -207,7 +207,8 @@ window.Room = (function () {
   const anchors = { work: V(-4.3, 2.85, 0.4), garage: V(-0.5, 0.6, 0.7), skills: V(2.95, 1.35, 1.5), music: V(0.6, 1.4, -3.4), away: V(2.4, 3.6, -3.8) };
   let above = false, orbit = 0, focus = 'hero', W = 1, H = 1, yaw = 0, pitch = 0, yawT = 0, pitchT = 0, mx = 0, my = 0, shX = 0, shY = 0, boot = calm ? 1 : 0;
   const cp0 = V(1.6, 2.9, 2.6), cl = V(-4.4, 2.0, 0.4), tp = V(0, 0, 0), tl = V(0, 0, 0), sph = new T.Spherical(), LENS = 2 * Math.tan(16 * Math.PI / 180);
-  const seen = () => { const a = W / H, h = Math.min(PH, PW / a) * 0.97; return [h * a, h]; };
+  // the part of the screen that shows: all of it, with its frame, or on a phone as much as fills the page
+  const seen = () => { if (window.Glass().framed) return [PW, PH]; const a = W / H, h = Math.min(PH, PW / a) * 0.97; return [h * a, h]; };
   // on the scroll journey the camera is somewhere between two stops: trip = { a, b, t }
   let trip = null, near = 'hero'; const tp2 = V(0, 0, 0), tl2 = V(0, 0, 0), riding = () => trip && focus === 'hero', place = () => riding() ? (trip.t < 0.5 ? trip.a : trip.b) : focus;
   function target() {
@@ -221,6 +222,7 @@ window.Room = (function () {
   }
   function pose(focus) {
     const a = W / H, small = W <= 760, v = views[focus];
+    const g = window.Glass(); if (focus === 'desk' && g.framed) { const vh = PH * H / g.h, y = SY + ((g.y + g.h / 2) / H - 0.5) * vh; tl.set(SX, y, SZ); tp.set(SX + vh / LENS, y, SZ); return; }
     if (focus === 'desk') { tl.set(SX, SY, SZ); tp.set(SX + seen()[1] / LENS, SY, SZ); return; }
     if (focus === 'hero') { const d = Math.max((small ? 2.5 : 4.4) / a, 2.2) / LENS; tl.set(SX, small ? 1.98 : 1.93, SZ); tp.set(0.96, 0.1, small ? 0.1 : 0.27).normalize().multiplyScalar(d).add(tl); if (!calm) { tp.z -= mx * 0.28; tp.y -= my * 0.14; } return; }
     // driving: right behind the car, unless asked for the view from above
@@ -306,7 +308,7 @@ window.Room = (function () {
     if (!sharp && raw < 0.5 && frames > 50 && tier < 2) { slow += (raw - slow) * 0.04; if (slow > 0.029 && frames - since > 70) { tier++; since = frames; slow = 0.016; size(); } }
     if (boot < 1) boot = Math.min(1, boot + Math.min(raw, 0.25) / 1.8);
     // the room stays dark while the computer is the subject, and lights up when someone looks around
-    near = place(); const dim = onScreen(near); want.mon = 1; want.lamp = dim ? 0.12 : lampOn ? 1 : 0; want.room = dim ? 0.1 : lampOn ? 1 : 0.22;
+    near = place(); const dim = onScreen(near); want.mon = 1; want.lamp = dim ? 0.12 : lampOn ? 1 : 0; want.room = near === 'desk' ? 0.3 : dim ? 0.1 : lampOn ? 1 : 0.22;
     for (const k in level) level[k] = ease(level[k], want[k], calm ? 99 : k === 'mon' ? 5 : 3, Math.min(raw, 0.25));
     amb.intensity = amps[0] * (0.16 + 0.84 * level.room); key.intensity = amps[1] * level.room; lampL.intensity = amps[2] * level.lamp; shade.material.emissiveIntensity = 0.05 + 0.85 * level.lamp;
     moon.intensity = amps[3] * (1.4 - 0.5 * level.room); swarm.level(level.mon); monL.color.copy(swarm.colour.sun).lerp(swarm.colour.low, 0.55); monL.intensity = amps[4] * level.mon * (1.5 - level.room); halo.material.color.copy(swarm.colour.low).multiplyScalar(1.7).lerp(swarm.colour.sun, 0.22); halo.material.opacity = level.mon * (0.5 - 0.3 * level.room);

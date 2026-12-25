@@ -18,8 +18,9 @@ window.Journey = (function () {
   ];
   let y = 0; stops.forEach(s => { s.from = y; y += s.rest; s.to = y; y += s.fly; }); const long = y;
 
-  const stage = trip.querySelector('.stage'), caps = stops.map((s, i) => { if (!i) return document.getElementById('hello'); const e = document.createElement('section'); e.className = s.view === 'home' ? 'cap room' : 'cap'; e.innerHTML = s.html; stage.append(e); return e; });
+  const stage = trip.querySelector('.stage'), caps = stops.map((s, i) => { if (!i) return document.getElementById('hello'); const e = document.createElement('section'); e.className = s.view === 'home' ? 'cap room' : s.view === 'desk' ? 'cap onglass' : 'cap'; e.innerHTML = s.html; stage.append(e); return e; });
   trip.querySelector('.run').style.height = long * 100 + '%';
+  const scrim = document.createElement('div'); scrim.className = 'scrim'; stage.prepend(scrim);
   const rail = document.createElement('nav'); rail.id = 'rail'; rail.setAttribute('aria-label', 'Jump to'); stage.append(rail);
   const named = stops.map((s, i) => i).filter(i => stops[i].name); rail.innerHTML = named.map(i => `<button data-to="${i}"><span>${stops[i].name}</span><i></i></button>`).join('');
   const playBtn = trip.querySelector('[data-act=play]'), kg = trip.querySelector('.kg'), tags = [...trip.querySelectorAll('.tags li')];
@@ -48,7 +49,7 @@ window.Journey = (function () {
     // the caption leaves early in the flight and the next one arrives late, so nothing covers the move
     const same = s.view === n.view, near = t < 0.5 ? i : i + 1, now = same ? near : t < 0.22 ? i : t > 0.72 ? i + 1 : -1;
     if (near !== tick.near) { tick.near = near; const k = stops[near]; if (k.view === 'desk') innerWidth > 760 ? R.stage(0.72, 0.46, 0.54, 0.84) : R.stage(0.5, 0.29, 1, 0.42); if (k.shape) R.shape(k.shape); let r = near; while (!stops[r].name) r--; rail.querySelectorAll('button').forEach(b => +b.dataset.to === r ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current')); }
-    if (now !== open) { open = now; caps.forEach((c, k) => { c.classList.toggle('on', k === now); c.classList.toggle('gone', now >= 0 ? k < now : k <= i); c.inert = k !== now; }); document.body.dataset.stop = now; look(now === ROOM); }
+    if (now !== open) { open = now; caps.forEach((c, k) => { c.classList.toggle('on', k === now); c.classList.toggle('gone', now >= 0 ? k < now : k <= i); c.inert = k !== now; }); document.body.dataset.stop = now; look(now === ROOM); const glass = now > 0 && stops[now].view === 'desk'; scrim.classList.toggle('on', glass); document.body.classList.toggle('onglass', glass); }
     // the room turns while you scroll through it, and the 911 comes together piece by piece
     const q = v => Math.max(0, Math.min(1, v)), rm = stops[ROOM]; R.orbit(calm ? 0 : -0.5 + 0.85 * q((p - rm.from) / rm.rest));
     const g = n.view === 'garage' ? 1 : s.view === 'garage' ? 1 - q((p - s.from) / s.rest / 0.45) : 0; R.apart(calm ? 0 : g * g * (3 - 2 * g));
@@ -65,7 +66,7 @@ window.Journey = (function () {
   return {
     tick, to, wire(f, g) { act = f; over = g; }, work: 1, room: ROOM,
     // leaving and coming back lands on the same stop
-    show(v) { if (v === on) return; if (!v) { keep = trip.scrollTop / H(); look(false); R.apart(0); } on = v; if (v) { loaded = -1; tick.near = -1; open = -2; trip.scrollTop = keep * H(); last = keep; tick(); trip.focus({ preventScroll: true }); } },
+    show(v) { if (v === on) return; if (!v) { keep = trip.scrollTop / H(); look(false); document.body.classList.remove('onglass'); R.apart(0); } on = v; if (v) { loaded = -1; tick.near = -1; open = -2; trip.scrollTop = keep * H(); last = keep; tick(); trip.focus({ preventScroll: true }); } },
     state: () => ({ on, open, p: trip.scrollTop / H(), long, stops: stops.map(s => [s.view, s.from, s.to]) })
   };
 })();

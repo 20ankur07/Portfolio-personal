@@ -45,7 +45,7 @@ window.Room = window.Room || (function () {
   const mon = el(desk, 2.3, 1.294, at(-0.29, 2.02, 0) + ' rotateY(90deg)', '', window.ridgeArt() + '<b>' + C.name + '</b>'); mon.className = 'mon';
   // the full-page desktop, shown once the camera reaches the screen
   const flat = document.createElement('div'); flat.className = 'flat'; flat.innerHTML = window.ridgeArt() + '<canvas aria-hidden="true"></canvas>'; const swarm = window.flatSwarm(flat.querySelector('canvas')); let kind = 'name', stage = [0.5, 0.44, 1, 1];
-  function arrange() { const W = document.documentElement.clientWidth, H = document.documentElement.clientHeight, PW = 2.3, PH = PW * 9 / 16, u = Math.max(W / PW, H / PH), vw = W / u, vh = H / u, fw = stage[2] * vw, fh = stage[3] * vh, nm = kind === 'name', tall = nm && fw / fh < 1.1; swarm.shape(kind, tall); swarm.place((stage[0] - 0.5) * vw, (0.5 - stage[1]) * vh, Math.min(1, fw * 0.92 / (PW * (tall ? 0.62 : nm ? 0.84 : 0.8)), fh * 0.9 / (PH * 0.72))); }
+  function arrange() { const g = window.Glass(), W = g.w, H = g.h, PW = 2.3, PH = PW * 9 / 16, u = Math.max(W / PW, H / PH), vw = W / u, vh = H / u, fw = stage[2] * vw, fh = stage[3] * vh, nm = kind === 'name', tall = nm && fw / fh < 1.1; swarm.shape(kind, tall); swarm.place((stage[0] - 0.5) * vw, (0.5 - stage[1]) * vh, Math.min(1, fw * 0.92 / (PW * (tall ? 0.62 : nm ? 0.84 : 0.8)), fh * 0.9 / (PH * 0.72))); }
   box(desk, 0.25, 1.2, 0.05, 0.36, 0.05, 1.05, cream); box(desk, 0.3, 1.2, 1, 0.16, 0.18, 0.16, coral); box(desk, -0.05, 1.2, 1.35, 0.3, 0.16, 0.42, '#3f7fd0');
   const chair = group('chair', -2.95, 0, -1.75); box(chair, 0, 0.05, 0, 0.12, 0.6, 0.12, dark); box(chair, 0, 0.62, 0, 0.75, 0.13, 0.75, coral); box(chair, 0.32, 0.75, 0, 0.1, 0.8, 0.7, coral);
 
@@ -103,9 +103,9 @@ window.Room = window.Room || (function () {
   }
   function pose(focus) {
     const ride = riding(), W = document.documentElement.clientWidth, H = document.documentElement.clientHeight, sm = W <= 760, home = focus === 'home', hero = focus === 'hero', desk = focus === 'desk', v = views[focus], side = !home && !hero && !desk && !slim(focus) && !sm;
-    const fit = home ? Math.max(Math.min(W * 0.82 / 650, H * 0.8 / 430), 0.62) : hero ? Math.min(W * (sm ? 0.86 : 0.5) / 115, H * 0.6 / 65) / v[3] : desk ? Math.max(W / 115, H / 65) / v[3] : Math.min((side ? W - Math.min(460, W * 0.42) - 40 : W) / 700, H / 640) * (sm ? 0.95 : 1);
+    const fit = home ? Math.max(Math.min(W * 0.82 / 650, H * 0.8 / 430), 0.62) : hero ? Math.min(W * (sm ? 0.86 : 0.5) / 115, H * 0.6 / 65) / v[3] : desk ? Math.max(window.Glass().w / 115, window.Glass().h / 65) / v[3] : Math.min((side ? W - Math.min(460, W * 0.42) - 40 : W) / 700, H / 640) * (sm ? 0.95 : 1);
     const y = v[0] + (desk ? 0 : home ? Math.max(-46, Math.min(40, dyaw - (ride ? orbit * 57 : 0))) + mx * 4 : mx * 3), p = v[1] + (desk ? 0 : home ? dpitch - my * 2 : -my * 2);
-    const cx = W / 2 + (ride && !sm && !hero && !desk && !home ? W * 0.17 : side ? -Math.min(460, W * 0.42) / 2 : hero && !sm ? W * 0.15 : 0), cy = H / 2 - (home || desk ? 0 : sm ? H * (ride ? 0.18 : slim(focus) ? 0.15 : hero ? 0.17 : 0.25) : ride ? 0 : focus === 'drive' ? 130 : focus === 'garage' ? 60 : 0);
+    const cx = W / 2 + (ride && !sm && !hero && !desk && !home ? W * 0.17 : side ? -Math.min(460, W * 0.42) / 2 : hero && !sm ? W * 0.15 : 0), cy = H / 2 - (desk ? H / 2 - window.Glass().y - window.Glass().h / 2 : home ? 0 : sm ? H * (ride ? 0.18 : slim(focus) ? 0.15 : hero ? 0.17 : 0.25) : ride ? 0 : focus === 'drive' ? 130 : focus === 'garage' ? 60 : 0);
     return [y, p, fit * v[3], cx, cy, ...v[2]];
   }
   addEventListener('resize', place);
