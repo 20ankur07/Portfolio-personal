@@ -8,7 +8,7 @@ window.Drive = (function () {
   const circles = [[-0.5, 0.7, 0.95], [-2.75, 1.55, 0.6], [2.0, 2.7, 0.62], [3.9, 2.7, 0.62], [2.2, 1.5, 0.4], [3.7, 1.5, 0.4], [4.35, -2.2, 0.42], [-4.2, 3.05, 0.6]];
   const boxes = [[-5, -3.3, -1.5, 2.3], [-4.5, -1.5, -4, -3.05], [-0.5, 4.4, -4, -2.8]];
   const car = { x: -0.5, z: -0.8, a: Math.PI / 2, v: 0 }, keys = new Set();
-  let driving = false, next = 0, began = 0, last = performance.now(), lap = Math.PI, ui = null, ctx = null, scrub = null, shown = -2;
+  let driving = false, next = 0, began = 0, last = performance.now(), lap = Math.PI, ui = null, ctx = null, scrub = null, shown = -2, park = null;
   // the filmed route: curve points, with the stops at 1, 2, 3, 5 and 6
   const route = [[-2.6, -0.8], at[0], at[1], at[2], [1.15, 1.1], at[3], at[4]], stopAt = [1, 2, 3, 5, 6];
   function along(q) { const n = route.length - 1, f = Math.max(0, Math.min(0.9999, q)) * n, i = f | 0, t = f - i, p = k => route[Math.max(0, Math.min(n, k))], c = j => { const a = p(i - 1)[j], b = p(i)[j], d = p(i + 1)[j], e = p(i + 2)[j]; return 0.5 * (2 * b + (d - a) * t + (2 * a - 5 * b + 4 * d - e) * t * t + (3 * b - a - 3 * d + e) * t * t * t); }; return [c(0), c(1)]; }
@@ -31,8 +31,13 @@ window.Drive = (function () {
   }
   const dots = () => ui.querySelectorAll('.dots i').forEach((d, i) => d.className = i < next ? 'done' : i === next ? 'now' : '');
 
+  const PAINTS = [['Yellow', '#f7b500'], ['Red', '#c8141a'], ['Blue', '#1450a8'], ['Silver', '#b9bfc4'], ['Black', '#101215']]; let hex = PAINTS[0][1];
+  const swatches = () => `<span class="swatch" role="group" aria-label="Paint colour">${PAINTS.map(p => `<button data-hex="${p[1]}" aria-label="${p[0]}" style="--c:${p[1]}"></button>`).join('')}</span>`;
+  function colour(h) { hex = h; R.colour(h); document.querySelectorAll('[data-hex]').forEach(b => b.setAttribute('aria-pressed', b.dataset.hex === h)); }
+
   function tick() {
     const now = performance.now(), dt = Math.min((now - last) / 1000, 0.05); last = now;
+    if (!driving && park !== null) { const n = along(0.012), b = along(0); car.x = b[0]; car.z = b[1]; car.a = Math.atan2(n[0] - b[0], n[1] - b[1]) - (1 - park) * 4.4; R.car(car.x, car.z, car.a, 0); return; }
     if (!driving && scrub !== null) { const p = along(scrub), n = along(Math.min(0.9999, scrub + 0.012)), b = along(Math.max(0, scrub - 0.012)); car.x = p[0]; car.z = p[1]; car.a = Math.atan2(n[0] - b[0], n[1] - b[1]); R.car(car.x, car.z, car.a, 0); const k = stopAt.findIndex(s => s / 6 > scrub + 0.015); if (k !== shown) { shown = k; R.stop(k < 0 ? null : at[k]); } return; }
     if (!driving) { if (!calm) lap += dt * 0.62; car.x = -0.5 + Math.sin(lap) * 1.58; car.z = 0.7 + Math.cos(lap) * 1.58; car.a = lap + Math.PI / 2; R.car(car.x, car.z, car.a, 0.35); return; }
     const gas = (keys.has('up') ? 1 : 0) - (keys.has('down') ? 1 : 0), turn = (keys.has('left') ? 1 : 0) - (keys.has('right') ? 1 : 0);
@@ -50,14 +55,15 @@ window.Drive = (function () {
   }
 
   return {
-    tick,
+    tick, park(q) { park = q; },
     scrub(q) { if (q === null && scrub !== null) { R.stop(null); shown = -2; } scrub = q; },
     passed(q) { let k = -1; stopAt.forEach((s, i) => { if (q >= s / 6 - 0.03) k = i; }); return (Math.max(0, k) + 0.5) / at.length; },
     open(el) {
       ui = el; driving = true;
       el.innerHTML = `<div class="drive"><div aria-live="polite"><b id="stopname"></b><p id="stoptext"></p><div class="dots">${at.map(() => '<i></i>').join('')}</div></div>
         <div class="pad"><button data-k="up" aria-label="Accelerate">&#9650;</button><button data-k="left" aria-label="Steer left">&#9664;</button><button data-k="down" aria-label="Brake and reverse">&#9660;</button><button data-k="right" aria-label="Steer right">&#9654;</button></div></div>
-        <div class="row"><button class="btn" id="again">Start over</button><button class="btn" id="horn">Horn</button></div>`;
+        <div class="row"><button class="btn" id="again">Start over</button><button class="btn" id="horn">Horn</button>${swatches()}</div>`;
+      el.querySelectorAll('[data-hex]').forEach(b => b.onclick = () => colour(b.dataset.hex)); colour(hex);
       el.querySelectorAll('[data-k]').forEach(b => {
         const k = b.dataset.k, off = () => keys.delete(k);
         b.addEventListener('pointerdown', e => { e.preventDefault(); keys.add(k); try { b.setPointerCapture(e.pointerId); } catch (x) {} });
@@ -67,7 +73,7 @@ window.Drive = (function () {
       });
       el.querySelector('#again').onclick = e => { reset(); e.target.textContent = 'Start over'; }; el.querySelector('#horn').onclick = horn; reset();
     },
-    close() { driving = false; keys.clear(); R.stop(null); },
+    swatches, colour, close() { driving = false; keys.clear(); R.stop(null); },
     state: () => Object.assign({ next, driving }, car), at
   };
 })();

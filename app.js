@@ -4,7 +4,7 @@
   const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
   const panel = $('#panel'), pbody = $('#pbody'), title = $('#ptitle'), fast = $('#fast'), spots = $('#spots');
   const links = `<div class="row"><a class="btn go" href="mailto:${esc(C.email)}">${esc(C.email)}</a><a class="btn" href="${esc(C.linkedin)}" target="_blank" rel="noopener">LinkedIn</a><a class="btn" href="${esc(C.github)}" target="_blank" rel="noopener">GitHub</a><a class="btn" href="${esc(C.resume)}" target="_blank" rel="noopener">Resume</a></div>`;
-  const aboutHTML = `<p>${esc(C.about.text)}</p><dl>${C.about.items.map(([t, d]) => `<dt>${esc(t)}</dt><dd>${esc(d)}</dd>`).join('')}</dl>`;
+  const aboutHTML = `<img class="portrait" src="photos/suit.jpg" width="450" height="600" alt="${esc(C.name)} in a dark suit, smiling"><p>${esc(C.about.text)}</p><dl>${C.about.items.map(([t, d]) => `<dt>${esc(t)}</dt><dd>${esc(d)}</dd>`).join('')}</dl>`;
   $('#role').textContent = C.role; $('#intro').textContent = C.intro;
 
   /* ---------- lo-fi beat, made in the browser ---------- */
@@ -61,6 +61,7 @@
       };
     } },
     board: { label: 'Ship or cut', title: 'Ship it or cut it?', open() { turn = 0; right = 0; deal(); } },
+    away: { label: 'Travel', title: C.travel.title, open() { pbody.innerHTML = `<p>${esc(C.travel.text)}</p><div class="album">${C.travel.photos.map(p => `<img src="photos/${p.file}" width="${p.w}" height="${p.h}" alt="${esc(p.alt)}">`).join('')}</div>`; } },
     about: { label: 'About', title: 'About me', open() { pbody.innerHTML = aboutHTML + links; } },
     contact: { title: 'Say hello', open() { pbody.innerHTML = `<p>I am looking for AI product manager, technical product manager and associate product manager roles.</p>${links}`; } }
   };
@@ -74,27 +75,32 @@
   const caseBody = c => c.summary ? `<p>${esc(c.summary)}</p>` : `<h4>Problem</h4><p>${esc(c.problem)}</p><h4>What I did</h4><p>${esc(c.did)}</p><h4>Result</h4><p>${esc(c.result)}</p>`;
   function showCase(i) {
     const c = C.cases[i], N = C.cases.length, n = (i + 1) % N, b = (i + N - 1) % N; if (R) R.monitor(c);
-    pbody.innerHTML = `<div class="case"><h3 tabindex="-1">${esc(c.title)}</h3><p class="soft">${esc(c.where)}</p>${c.summary ? '' : `<div class="fig"><strong>${esc(c.big)}</strong><span>${esc(c.label)}</span></div>`}${c.demo ? '<div id="demo"></div>' : ''}${caseBody(c)}<div class="row"><button class="btn" id="prevc" aria-label="Previous: ${esc(C.cases[b].title)}">&#8592;</button><button class="btn go" id="nextc">Next: ${esc(C.cases[n].title)}</button><button class="btn" id="allc">All work</button></div></div>`;
-    pbody.scrollTop = 0; pbody.querySelector('h3').focus({ preventScroll: true }); if (c.demo) demos[c.demo]($('#demo'), c); $('#nextc').onclick = () => showCase(n); $('#prevc').onclick = () => showCase(b); $('#allc').onclick = listCases;
+    pbody.innerHTML = `<div class="case"><h3 tabindex="-1">${esc(c.title)}</h3><p class="soft">${esc(c.where)}</p>${c.summary ? '' : `<div class="fig"><strong>${esc(c.big)}</strong><span>${esc(c.label)}</span></div>`}${c.demo ? '<button class="btn go watch" id="watch">Watch the dashboard clip</button><div id="demo"></div>' : ''}${caseBody(c)}<div class="row"><button class="btn" id="prevc" aria-label="Previous: ${esc(C.cases[b].title)}">&#8592;</button><button class="btn go" id="nextc">Next: ${esc(C.cases[n].title)}</button><button class="btn" id="allc">All work</button></div></div>`;
+    pbody.scrollTop = 0; pbody.querySelector('h3').focus({ preventScroll: true }); if (c.demo) { demos[c.demo]($('#demo'), c); $('#watch').onclick = () => theatre(c.demo); } $('#nextc').onclick = () => showCase(n); $('#prevc').onclick = () => showCase(b); $('#allc').onclick = listCases;
+  }
+  // a clip in a large overlay; the browser handles Escape and focus
+  function theatre(kind) {
+    const d = document.createElement('dialog'); d.id = 'theatre'; d.setAttribute('aria-label', window.Clips.kinds[kind].name + ' clip'); d.innerHTML = '<button class="btn" id="tclose">Close</button><div></div><p class="soft">Rebuilt from my live dashboard. Headline numbers are real. Names, records and deck scores are samples.</p>'; body.append(d);
+    d.addEventListener('close', () => d.remove()); d.addEventListener('keydown', e => { if (e.key === 'Escape') e.stopPropagation(); }); d.onclick = e => { if (e.target === d) d.close(); }; d.querySelector('#tclose').onclick = () => d.close(); d.showModal(); window.Clips.mount(d.querySelector('div'), kind);
   }
   /* ---------- try-it demos, sample data only ---------- */
   const demos = {
     deck(el) {
-      const P = ['Problem', 'Solution', 'Market size', 'Business model', 'Traction', 'Financials', 'Founder details'], has = new Set([0, 1, 2, 4]), need = 6;
-      el.innerHTML = `<h4>Try it: screen a deck</h4><p>Switch on what this deck includes. It needs ${need} of 7 to reach the team.</p><div class="chips">${P.map((p, i) => `<button data-p="${i}">${p}</button>`).join('')}</div><div class="meter"><i></i></div><div id="verdict" aria-live="polite"></div><p class="soft note">Simplified demo with example parameters and threshold.</p>`;
+      // name, full marks, pass mark (from the rulebook), starting score of the sample deck
+      const P = [['Market', 9, 6, 7], ['Unit economics', 8, 6, 3], ['Financials', 9, 6, 4], ['About the company', 8, 6, 7], ['Founder background', 10, 7, 8], ['Funding ask', 8, 6, 6], ['Problem statement', 8, 6, 7]], v = P.map(p => p[3]);
+      el.innerHTML = `<h4>Try it: screen a deck</h4><p>Drag the scores. A deck is ready only when all 7 reach their pass mark, however high the total is.</p><div class="scores">${P.map((p, i) => `<label><span>${p[0]}</span><input type="range" data-p="${i}" min="0" max="${p[1]}" value="${p[3]}" style="--mark:${p[2] / p[1]}"><b></b></label>`).join('')}</div><div id="verdict" aria-live="polite"></div><p class="soft note">Sample deck, scored with the real parameters and pass marks.</p>`;
       const draw = first => {
-        const ok = has.size >= need, miss = P.filter((_, i) => !has.has(i));
-        el.querySelectorAll('[data-p]').forEach(b => b.setAttribute('aria-pressed', has.has(+b.dataset.p)));
-        el.querySelector('.meter i').style.width = has.size / 7 * 100 + '%'; el.querySelector('.meter').classList.toggle('ok', ok);
-        el.querySelector('#verdict').innerHTML = ok ? `<p><b>${has.size} of 7. Ready for the team to evaluate.</b></p>` : `<p><b>${has.size} of 7. Not ready, so the founder gets an email.</b></p><blockquote>Thanks for sharing your deck. Before we can review it, please add: ${miss.map(m => m.toLowerCase()).join(', ')}.</blockquote>`;
-        if (R && !first) R.monitor({ big: has.size + '/7', label: ok ? 'Ready for the team' : 'Founder emailed about ' + miss.length + ' missing' });
+        const miss = P.filter((p, i) => v[i] < p[2]), ok = !miss.length, sum = v.reduce((a, b) => a + b, 0);
+        el.querySelectorAll('[data-p]').forEach((r, i) => { r.nextElementSibling.textContent = v[i] + '/' + P[i][1]; r.parentNode.classList.toggle('ok', v[i] >= P[i][2]); });
+        el.querySelector('#verdict').innerHTML = ok ? `<p><b>${sum} of 60. Ready for the team to evaluate.</b></p>` : `<p><b>${sum} of 60. Needs info, so the founder gets an email.</b></p><blockquote>Thanks for sharing your deck. Before we can review it, please add more on: ${miss.map(m => m[0].toLowerCase()).join(', ')}.</blockquote>`;
+        if (R && !first) R.monitor({ big: sum + '/60', label: ok ? 'Ready for the team' : miss.length + ' below pass mark. Founder emailed.' });
       };
-      el.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { const i = +b.dataset.p; has.has(i) ? has.delete(i) : has.add(i); draw(); }); draw(true);
+      el.querySelectorAll('[data-p]').forEach(r => r.oninput = () => { v[+r.dataset.p] = +r.value; draw(); }); draw(true);
     },
     audit(el, c) {
       const rows = [['Investor name', 'A. Sharma', 'A. Sharma'], ['Commitment', 'INR 25,00,000', 'INR 2,50,000'], ['Fund', 'Fund II', 'Fund II'], ['Signed on', '14 Mar 2025', '14 May 2025'], ['Nominee', 'R. Sharma', 'R. Sharma'], ['Bank account', 'ends 4471', 'ends 4417']], bad = rows.filter(r => r[1] !== r[2]).length, t0 = performance.now(); let found = 0, misses = 0;
       el.innerHTML = `<h4>Try it: beat the audit tool</h4><p>Tap the ${bad} rows where the CRM does not match the signed agreement.</p><div class="rows"><div class="hd"><span>Agreement</span><span>CRM</span></div>${rows.map((r, i) => `<button data-r="${i}"><small>${r[0]}</small><span>${r[1]}</span><span>${r[2]}</span></button>`).join('')}</div><div id="verdict" aria-live="polite"><p>0 of ${bad} found.</p></div><button class="btn" id="run">Run the audit for me</button><p class="soft note">Made-up sample record.</p>`;
-      const end = byTool => { el.querySelector('#run').remove(); el.querySelector('#verdict').innerHTML = `<p><b>${byTool ? 'All ' + bad + ' flagged.' : 'All ' + bad + ' found in ' + Math.max(2, Math.round((performance.now() - t0) / 1000)) + ' seconds' + (misses ? ', with ' + misses + ' false alarm' + (misses > 1 ? 's' : '') : '') + '.'}</b> That was one record. The real tool has been through 3,400+.</p>`; if (R) R.monitor(c); };
+      const end = byTool => { el.querySelector('#run').remove(); el.querySelector('#verdict').innerHTML = `<p><b>${byTool ? 'All ' + bad + ' flagged.' : 'All ' + bad + ' found in ' + Math.max(2, Math.round((performance.now() - t0) / 1000)) + ' seconds' + (misses ? ', with ' + misses + ' false alarm' + (misses > 1 ? 's' : '') : '') + '.'}</b> That was one record. The real tool has been through 2,600+.</p>`; if (R) R.monitor(c); };
       const hit = b => { b.classList.add('bad'); b.disabled = true; found++; if (R) R.monitor({ big: found + '/' + bad, label: 'mismatches flagged' }); el.querySelector('#verdict').innerHTML = `<p>${found} of ${bad} found.</p>`; };
       el.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { const r = rows[b.dataset.r]; if (r[1] !== r[2]) { hit(b); if (found === bad) end(false); } else { misses++; b.classList.add('fine'); b.disabled = true; el.querySelector('#verdict').innerHTML = `<p>${r[0]} matches. ${found} of ${bad} found.</p>`; } });
       el.querySelector('#run').onclick = () => { el.querySelectorAll('[data-r]').forEach(b => { const r = rows[b.dataset.r]; if (r[1] !== r[2] && !b.disabled) hit(b); b.disabled = true; }); end(true); };
@@ -111,7 +117,7 @@
 
   /* ---------- fast version ---------- */
   fast.innerHTML = `<div class="wrap"><div class="row" style="margin:0"><button class="btn go" id="toroom">${R ? 'Enter the 3D room' : ''}</button><a class="btn" href="${esc(C.resume)}" target="_blank" rel="noopener">Resume</a></div>
-    <h1 tabindex="-1">${esc(C.name)}</h1><p class="lead">${esc(C.role)}. ${esc(C.about.text)}</p>${links.replace(/<a class="btn" href="[^"]*pdf"[^>]*>Resume<\/a>/, '')}
+    <img class="portrait" src="photos/suit.jpg" width="450" height="600" alt="${esc(C.name)} in a dark suit, smiling"><h1 tabindex="-1">${esc(C.name)}</h1><p class="lead">${esc(C.role)}. ${esc(C.about.text)}</p>${links.replace(/<a class="btn" href="[^"]*pdf"[^>]*>Resume<\/a>/, '')}
     <h2>Work</h2>${C.cases.map((c, i) => `${i && C.cases[i - 1].group === c.group ? '' : `<h3 class="grp">${esc(c.group)}</h3>`}<article><strong>${c.summary ? '' : esc(c.big)}</strong><div><h3>${esc(c.title)}</h3>${c.summary ? `<p>${esc(c.summary)}</p>` : `<p>${esc(c.problem)}</p><p>${esc(c.did)}</p><p><b>${esc(c.result)}</b></p>`}</div></article>`).join('')}
     <h2>Skills</h2><dl>${C.skills.map(s => `<dt>${esc(s.name)}</dt><dd>${esc(s.proof)}</dd>`).join('')}</dl><h2>Experience and education</h2><dl>${C.about.items.map(([t, d]) => `<dt>${esc(t)}</dt><dd>${esc(d)}</dd>`).join('')}</dl></div>`;
   if (R) $('#toroom').onclick = () => go(base); else $('#toroom').remove();

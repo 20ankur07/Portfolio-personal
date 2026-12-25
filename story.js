@@ -20,6 +20,10 @@ window.Story = (function () {
   };
 
   /* ---------- scenes: view = camera position, side = where the words sit, len = screens of scroll ---------- */
+  // mountain ridges for the travel scene, built once as vector shapes so they never blur
+  const ridge = (n, base, amp, snow) => { const p = []; for (let x = 0; x <= 1600; x += 8) p.push([x, base - amp * (1.02 - 0.6 * Math.abs(Math.sin(x * 0.0041 + n * 2.3 + 0.5)) - 0.25 * Math.abs(Math.sin(x * 0.0113 + n * 4.1)) - 0.11 * Math.abs(Math.sin(x * 0.031 + n)) - 0.05 * Math.abs(Math.sin(x * 0.09 + n * 3)))]); const d = p.map(q => q[0] + ' ' + q[1].toFixed(1)).join('L'), cap = snow ? `<path class="snow" d="M${d}L${p.slice().reverse().map(([x, y], i) => x + ' ' + Math.max(y, Math.min(base - amp * 0.52 + 16 * Math.sin(i * 0.9) + 12 * Math.sin(i * 2.3), y + 90)).toFixed(1)).join('L')}Z"/>` : ''; return `<svg style="--n:${n}" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice"><path d="M0 1300L${d}L1600 1300Z"/>${cap}</svg>`; };
+  const peaks = `<div class="peaks" aria-hidden="true"><i></i>${ridge(0, 520, 330, 1)}${ridge(1, 640, 270, 1)}${ridge(2, 760, 190, 0)}${ridge(3, 860, 120, 0)}</div>`;
+  const print = (p, i) => `<figure class="print p${i}"><img src="photos/${p.file}" width="${p.w}" height="${p.h}" alt="${esc(p.alt)}" loading="lazy" decoding="async"></figure>`;
   const steps = a => `<div class="steps">${a.map(t => `<p>${esc(t)}</p>`).join('')}</div>`;
   const total = 20 + 2 * C.skills.reduce((a, s) => a + s.kg, 0);
   const scenes = [
@@ -27,9 +31,12 @@ window.Story = (function () {
     { id: 'work', view: 'work', side: 'R', len: 2.8, nav: 'Work', html: `<h2>I look for where it breaks</h2>${steps(C.film.work.map(s => s.text))}<button class="btn go" data-go="work">Open the case studies</button>` },
     { id: 'gallery', view: 'board', side: 'C', len: 1.35, nav: 'Projects', html: `<div class="ghead"><h2>Pick a story</h2><div class="gnav"><button class="btn" id="gprev" aria-label="Previous project">&#8592;</button><button class="btn" id="gnext" aria-label="Next project">&#8594;</button></div></div><div class="reel" id="reel" tabindex="0" aria-label="Projects, swipe or use the arrow keys">${C.cases.map((c, i) => `<button class="card3" data-case="${i}" style="--bg:${art[i % art.length][0]};--fg:${art[i % art.length][1]}"><span class="face"><small>${esc(c.group)}</small><span class="motif">${motif[c.id] || ''}</span><strong>${esc(c.big)}</strong><em>${esc(c.title)}</em></span></button>`).join('')}</div>` },
     { id: 'ai', view: 'orb', side: 'L', len: 3.2, nav: 'AI', html: `<h2>Thousands of documents, one rulebook</h2>${steps(C.film.ai)}<button class="btn go" data-case="1">See how it works</button>` },
+    { id: 'proof', view: 'work', side: 'C', len: 1.7, nav: 'Demos', html: `<h2>See it run</h2><div class="player"><div class="tabs" role="group" aria-label="Choose a clip">${Object.keys(window.Clips.kinds).map((k, i) => `<button class="btn" data-clip="${k}" aria-pressed="${!i}">${esc(window.Clips.kinds[k].name)}</button>`).join('')}</div><div id="bigclip"></div><p class="soft">Rebuilt from my live dashboards. Headline numbers are real. Names, records and deck scores are samples.</p></div>` },
     { id: 'skills', view: 'skills', side: 'R', len: 2.8, nav: 'Skills', html: `<h2>What I bring to the bar</h2><p class="kg"><span id="kg">20</span> kg</p><div class="tags">${C.skills.map(s => `<span style="--c:${s.color}">${esc(s.name)}</span>`).join('')}</div><button class="btn go" data-go="skills">Load it yourself</button>` },
+    { id: 'garage', view: 'garage', side: 'L', len: 2.2, nav: 'Dream car', html: `<h2>The dream garage</h2><p class="big">Porsche 911 Turbo S. One day at full size. For now I keep one in my room.</p>${window.Drive ? window.Drive.swatches() : ''}<button class="btn go" data-go="drive">Take it for a drive</button>` },
     { id: 'road', view: 'drive', side: 'C', len: 3.8, nav: 'Road', html: `<h2>The road so far</h2><div class="miles">${C.stops.map(s => `<div><b>${esc(s.when)}</b><p><strong>${esc(s.title)}.</strong> ${esc(s.text)}</p></div>`).join('')}</div><button class="btn go" data-go="drive">Take the wheel</button>` },
-    { id: 'casting', view: 'trailer', side: 'L', len: 1.9, nav: 'Contact', html: `<h2>Now casting</h2><p>I am looking for AI, technical and associate product manager roles.</p><a class="mail" href="mailto:${esc(C.email)}"><span>Say hello</span></a><p class="addr">${esc(C.email)}</p><div class="row"><a class="btn" href="${esc(C.linkedin)}" target="_blank" rel="noopener">LinkedIn</a><a class="btn" href="${esc(C.github)}" target="_blank" rel="noopener">GitHub</a><a class="btn" href="${esc(C.resume)}" target="_blank" rel="noopener">Resume</a></div>` },
+    { id: 'away', view: 'away', side: 'C', len: 2.4, nav: 'Travel', html: `${peaks}<div class="trip"><div><h2>${esc(C.travel.title)}</h2><p class="big">${esc(C.travel.text)}</p></div><div class="prints">${C.travel.photos.map(print).join('')}</div></div>` },
+    { id: 'casting', view: 'trailer', side: 'L', len: 1.9, nav: 'Contact', html: `<div class="face1"><img class="me" src="photos/suit.jpg" width="450" height="600" alt="${esc(C.name)} in a dark suit, smiling"><a class="mail" href="mailto:${esc(C.email)}"><span>Say hello</span></a></div><h2>Now casting</h2><p>I am looking for AI, technical and associate product manager roles.</p><p class="addr">${esc(C.email)}</p><div class="row"><a class="btn" href="${esc(C.linkedin)}" target="_blank" rel="noopener">LinkedIn</a><a class="btn" href="${esc(C.github)}" target="_blank" rel="noopener">GitHub</a><a class="btn" href="${esc(C.resume)}" target="_blank" rel="noopener">Resume</a></div>` },
     { id: 'finale', view: 'home', side: 'C', len: 1, nav: 'Room', html: `<h2>The room is yours</h2><div class="row"><button class="btn go" data-go="room">Look around</button><button class="btn" data-to="0">Watch again</button></div>` }
   ];
   root.innerHTML = scenes.map(s => `<section class="sc ${s.id} s${s.side}" style="height:${s.len * 100}dvh" aria-label="${s.nav}"><div class="hold">${s.html}</div></section>`).join('');
@@ -37,11 +44,14 @@ window.Story = (function () {
   const rail = document.createElement('div'); rail.id = 'rail'; rail.setAttribute('role', 'navigation'); rail.setAttribute('aria-label', 'Scenes');
   rail.innerHTML = scenes.map((s, i) => `<button data-to="${i}"><span>${s.nav}</span><i></i></button>`).join(''); root.after(rail);
   for (const n of ['grain', 'bars']) { const d = document.createElement('div'); d.id = n; d.setAttribute('aria-hidden', 'true'); rail.after(d); }
-  const secs = $$('.sc', root), holds = $$('.hold', root), ticks = $$('button', rail);
+  const ix = id => scenes.findIndex(s => s.id === id), secs = $$('.sc', root), holds = $$('.hold', root), ticks = $$('button', rail);
   let on = false, y = 0, cur = -1, geo = [], vh = 1, go = () => {}, openCase = () => {}, lastStep = {}, plates = -1, lifted = false, seen = false;
 
   function measure() { vh = root.clientHeight || innerHeight; geo = secs.map(s => ({ top: s.offsetTop, h: s.offsetHeight })); }
   addEventListener('resize', measure);
+  const clip = window.Clips.mount($('#bigclip', root), 'audit', () => on && scenes[cur] && scenes[cur].id === 'proof');
+  $$('[data-clip]', root).forEach(b => b.onclick = () => { clip.set(b.dataset.clip); $$('[data-clip]', root).forEach(o => o.setAttribute('aria-pressed', o === b)); });
+  $$('[data-hex]', root).forEach(b => b.onclick = () => window.Drive.colour(b.dataset.hex));
   const to = i => root.scrollTo({ top: secs[i].offsetTop + (i ? Math.min(secs[i].offsetHeight - vh, vh * 0.12) : 0), behavior: calm ? 'auto' : 'smooth' });
 
   /* ---------- project reel: a native swipe scroller, bent into 3D ---------- */
@@ -92,17 +102,20 @@ window.Story = (function () {
     const near = t > 0.5 ? n : i, q1 = near === i ? q : 0, id = scenes[near].id;
     if (near !== cur) {
       cur = near; ticks.forEach((b, j) => { if (j === near) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); }); secs.forEach((s, j) => s.classList.toggle('live', j === near)); document.body.dataset.scene = id;
+      if (id === 'proof') clip.restart(); if (id !== 'garage' && R.wing) R.wing(id === 'road' ? 1 : 0);
       if (id === 'work') lastStep[1] = -1; else R.monitor(null); if (id !== 'ai') R.morph(1); if (id !== 'road' && window.Drive) window.Drive.scrub(null); if (id === 'gallery') bend();
     }
+    if (window.Drive) window.Drive.park(id === 'garage' ? q1 : scenes[n].id === 'garage' && t > 0 ? 0 : null); if (id === 'garage') R.wing(smooth(clamp((q1 - 0.3) / 0.35)));
+    if (id === 'away') secs[near].style.setProperty('--s', q1.toFixed(4));
     document.body.style.setProperty('--cut', Math.sin(t * Math.PI).toFixed(3)); rail.style.setProperty('--p', clamp(y / (root.scrollHeight - vh)).toFixed(4));
     if (i === 0) holds[0].style.setProperty('--q', clamp((y - g.top) / vh).toFixed(3));
     if (id === 'work') { const k = pickStep(1, C.film.work.length, q1); if (k >= 0) R.monitor(C.film.work[k]); }
-    if (id === 'ai') { pickStep(3, 3, q1); R.morph(q1 < 0.5 ? smooth(clamp((q1 - 0.16) / 0.26)) : 1 + smooth(clamp((q1 - 0.58) / 0.24))); }
-    if (id === 'skills') { const k = Math.min(C.skills.length, Math.floor(q1 * 8)); if (k !== plates) { plates = k; C.skills.forEach((_, j) => R.plate(j, j < k)); $('#kg', root).textContent = 20 + 2 * C.skills.slice(0, k).reduce((a, s) => a + s.kg, 0); $$('.tags span', secs[4]).forEach((s, j) => s.classList.toggle('on', j < k)); } if (q1 > 0.88 && !lifted) { lifted = true; R.lift(); } if (q1 < 0.7) lifted = false; }
-    if (id === 'road' && window.Drive) { window.Drive.scrub(q1); pickStep(5, C.stops.length, window.Drive.passed(q1)); }
+    if (id === 'ai') { pickStep(ix('ai'), 3, q1); R.morph(q1 < 0.5 ? smooth(clamp((q1 - 0.16) / 0.26)) : 1 + smooth(clamp((q1 - 0.58) / 0.24))); }
+    if (id === 'skills') { const k = Math.min(C.skills.length, Math.floor(q1 * 8)); if (k !== plates) { plates = k; C.skills.forEach((_, j) => R.plate(j, j < k)); $('#kg', root).textContent = 20 + 2 * C.skills.slice(0, k).reduce((a, s) => a + s.kg, 0); $$('.tags span', secs[ix('skills')]).forEach((s, j) => s.classList.toggle('on', j < k)); } if (q1 > 0.88 && !lifted) { lifted = true; R.lift(); } if (q1 < 0.7) lifted = false; }
+    if (id === 'road' && window.Drive) { window.Drive.scrub(q1); pickStep(ix('road'), C.stops.length, window.Drive.passed(q1)); }
   }
   return {
     tick, to, total, wire(a, b) { go = a; openCase = b; },
-    show(v) { on = v; root.inert = !v; rail.inert = !v; document.body.classList.toggle('story', v); if (v) { plates = -1; cur = -1; lastStep = {}; measure(); if (!seen && cards[1]) { seen = true; reel.scrollLeft = cards[1].offsetLeft + cards[1].offsetWidth / 2 - reel.clientWidth / 2; } bend(); } else { R.travel(null); R.morph(1); if (window.Drive) window.Drive.scrub(null); document.body.style.setProperty('--cut', 0); } }
+    show(v) { on = v; root.inert = !v; rail.inert = !v; document.body.classList.toggle('story', v); if (v) { plates = -1; cur = -1; lastStep = {}; measure(); if (!seen && cards[1]) { seen = true; reel.scrollLeft = cards[1].offsetLeft + cards[1].offsetWidth / 2 - reel.clientWidth / 2; } bend(); } else { R.travel(null); R.morph(1); if (window.Drive) { window.Drive.scrub(null); window.Drive.park(null); } document.body.style.setProperty('--cut', 0); } }
   };
 })();

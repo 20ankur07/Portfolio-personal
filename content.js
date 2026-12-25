@@ -26,15 +26,15 @@ window.CONTENT = {
       id: 'pitchdeck', group: 'AI automation tools', demo: 'deck', title: 'Pitch deck evaluation',
       where: 'Inflection Point Ventures', big: '7', label: 'parameters checked before anyone opens the deck',
       problem: 'Pitch decks kept reaching the evaluation team incomplete, with gaps in areas such as financials or founder details. Reviewers lost time finding what was missing and chasing it.',
-      did: 'Designed and built an AI screening workflow with Claude. I wrote the rulebook it follows: 7 parameters, broken into specific scored fields. It picks up new decks from Dropbox four times a day and scores each one. Decks that reach the threshold move to the team. For the rest, the founder automatically gets an email listing what to add. A dashboard tracks it all.',
+      did: 'Designed and built an AI screening workflow with Claude. I wrote the rulebook it follows: 7 parameters, broken into specific scored fields. It picks up new decks from Dropbox four times a day and scores each one. A deck moves to the team only when all 7 parameters reach their pass mark. For the rest, the founder automatically gets an email listing what to add. A dashboard tracks it all.',
       result: 'Reviewers start with decks that are ready to evaluate, and founders learn what is missing without anyone on the team writing to them.'
     },
     {
       id: 'audit', group: 'AI automation tools', demo: 'audit', title: 'Contribution agreement audit',
-      where: 'Inflection Point Ventures', big: '5,400+', label: 'CRM mismatches found across 3,400+ agreements',
+      where: 'Inflection Point Ventures', big: '4,200+', label: 'CRM mismatches found across 2,600+ agreements',
       problem: 'Investor records in Salesforce had to match the signed contribution agreements (CAs) and their addendums. Checking them field by field was slow, manual work.',
       did: 'Connected Claude to Dropbox and Salesforce and defined the rulebook for what counts as a match. The workflow collects documents for three funds, reads each CA and addendum, and compares them with the matching CRM entry. A dashboard shows every mismatch.',
-      result: '3,400+ agreements audited and 5,400+ mismatched fields surfaced. The team now has a clear list and is working through the corrections.'
+      result: '2,600+ agreements audited so far, out of 3,500+ in scope, and 4,200+ mismatched fields surfaced. The team now has a clear list and is working through the corrections.'
     },
     {
       id: 'commitments', group: 'Product work', title: 'Investor commitments, moved into the app',
@@ -94,10 +94,10 @@ window.CONTENT = {
   answers: [
     { q: 'Why product management?', words: 'why product pm career switch engineer motivation', a: 'I like finding the problem more than I like any one tool for solving it. I studied computer science, so I can build. Product lets me decide what is worth building, then help get it out of the door.' },
     { q: 'What is your biggest result?', words: 'biggest best result impact achievement proud metric number', a: 'Moving investor commitments out of Google Forms and into the app. It has handled INR 15.5+ Cr across 548 transactions, and 83% of commitments now come through it.' },
-    { q: 'What have you built with AI?', words: 'ai llm built copilot tool automation pitch deck audit claude model', a: 'Two Claude-powered workflows for my team, each following a rulebook I wrote. One screens pitch decks on 7 parameters, four times a day, and emails founders about anything missing. The other compares signed contribution agreements with Salesforce: 3,400+ audited, 5,400+ mismatched fields found.' },
+    { q: 'What have you built with AI?', words: 'ai llm built copilot tool automation pitch deck audit claude model', a: 'Two Claude-powered workflows for my team, each following a rulebook I wrote. One screens pitch decks on 7 parameters, four times a day, and emails founders about anything missing. The other compares signed contribution agreements with Salesforce: 2,600+ audited so far, 4,200+ mismatched fields found.' },
     { q: 'How technical are you?', words: 'technical code coding engineer developer sql python stack skills', a: 'B.Tech in Computer Science, 8.71 CGPA. I write SQL and Python for analysis, and I have worked in React as a developer intern, where I cut page load time by 20%.' },
     { q: 'What roles are you looking for?', words: 'role roles job hire hiring looking open available apm position', a: 'AI product manager, technical product manager and associate product manager roles.' },
-    { q: 'What do you do outside work?', words: 'outside hobby hobbies gym workout movie movies film music fun free time car cars drive driving', a: 'I love cars, I work out, I keep music on and I watch films: Good Will Hunting, The Pursuit of Happyness and anything Marvel. The little car, the barbell, the cinema screen and the turntable are here for a reason.' },
+    { q: 'What do you do outside work?', words: 'outside hobby hobbies gym workout movie movies film music fun free time car cars drive driving porsche 911 travel travelling mountain mountains trek', a: 'I like travelling and the mountains, I love cars (the dream is a Porsche 911 Turbo S), I work out, I keep music on and I watch films: Good Will Hunting, The Pursuit of Happyness and anything Marvel. Most of that is somewhere in this room.' },
     { q: 'How do I reach you?', words: 'contact email reach call linkedin talk hello hi message', a: 'Email ankurgiri76555@gmail.com or find me on LinkedIn. Both are under Contact at the top.' }
   ],
 
@@ -111,7 +111,17 @@ window.CONTENT = {
     ai: [
       'Signed agreements and addendums sat in Dropbox, spread across three funds.',
       'I connected Claude to Dropbox and Salesforce, and wrote the rulebook for what counts as a match.',
-      '5,400+ mismatched fields found across 3,400+ agreements. The team is now correcting them.'
+      '4,200+ mismatched fields found across 2,600+ agreements so far. The team is now correcting them.'
+    ]
+  },
+
+  /* Put new pictures in the photos folder and list them here */
+  travel: {
+    title: 'Out of office',
+    text: 'I like travelling, and I like mountains. Ideally both at once.',
+    photos: [
+      { file: 'valley.jpg', w: 700, h: 752, alt: 'Ankur in a white polo and sunglasses, sitting on a stone wall above a green mountain valley' },
+      { file: 'temple.jpg', w: 378, h: 540, alt: 'Ankur in a tan jacket and knitted headband in front of a stone temple under a cloudy sky' }
     ]
   },
 
@@ -121,7 +131,7 @@ window.CONTENT = {
     { when: '2024', title: 'First internship', text: 'Software developer intern at Clumoss. Made a legacy React app load 20% faster.' },
     { when: 'January 2026', title: 'Into product', text: 'Joined Inflection Point Ventures as a product management intern.' },
     { when: '2026', title: 'Full-time offer', text: 'Earned it within six months and became an associate product manager.' },
-    { when: 'Now', title: 'AI workflows', text: '3,400+ agreements audited and pitch decks screened four times a day.' }
+    { when: 'Now', title: 'AI workflows', text: '2,600+ agreements audited and pitch decks screened four times a day.' }
   ],
 
   about: {    text: 'Computer science engineer turned product manager. I joined Inflection Point Ventures as a product intern in January 2026 and earned a full-time offer within six months.',

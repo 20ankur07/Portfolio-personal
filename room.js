@@ -35,10 +35,11 @@ window.Room = (function () {
   const box = (w, h, d, r = 0.04) => new T.RoundedBoxGeometry(w, h, d, 3, Math.min(r, w / 2.01, h / 2.01, d / 2.01));
   const cyl = (a, b, h, s = 40) => new T.CylinderGeometry(a, b, h, s);
   function group(key, x, y, z) { const g = new T.Group(); g.position.set(x, y, z); if (key) g.userData.key = key; scene.add(g); return g; }
+  // textures are drawn at twice their layout size, so signs and screens stay sharp close up
   function paint(w, h, draw, live) {
-    const c = document.createElement('canvas'); c.width = w; c.height = h;
-    const g = c.getContext('2d', { willReadFrequently: !!live }); draw(g, w, h);
-    const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = live ? 1 : 8; if (live) { t.generateMipmaps = false; t.minFilter = T.LinearFilter; }
+    const c = document.createElement('canvas'), k = live || (phone ? 1.4 : 2); c.width = w * k; c.height = h * k;
+    const g = c.getContext('2d', { willReadFrequently: !!live }); g.scale(k, k); draw(g, w, h);
+    const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = live ? 1 : renderer.capabilities.getMaxAnisotropy(); if (live) { t.generateMipmaps = false; t.minFilter = T.LinearFilter; }
     t.redraw = f => { f(g, w, h); t.needsUpdate = true; }; t.redo = () => t.redraw(draw);
     return t;
   }
@@ -68,25 +69,24 @@ window.Room = (function () {
   add(scene, box(10, 0.22, 0.06), trim, 0, 0.11, -3.97, false);
   add(scene, box(0.06, 0.22, 8), trim, -4.97, 0.11, 0, false);
 
-  const rug = paint(512, 512, (g) => {
-    [['#d9584a', 256], ['#f0dcc0', 226], ['#d9584a', 206], ['#b6403a', 150], ['#f0dcc0', 88], ['#d9584a', 74]].forEach(([c, r]) => { g.fillStyle = c; g.beginPath(); g.arc(256, 256, r, 0, 7); g.fill(); });
-  });
-  add(scene, cyl(2.15, 2.15, 0.035, 72), [mat('#b6403a', 1), mat('#fff', 1, { map: rug }), mat('#b6403a')], -0.5, 0.02, 0.7, false);
+  // the rug is real rings, not a picture, so its edges stay clean up close
+  add(scene, cyl(2.15, 2.15, 0.035, 160), mat('#b6403a', 1), -0.5, 0.02, 0.7, false);
+  [['#d9584a', 0, 74], ['#f0dcc0', 74, 88], ['#b6403a', 88, 150], ['#d9584a', 150, 206], ['#f0dcc0', 206, 226], ['#d9584a', 226, 256]].forEach(([c, r0, r1]) => { add(scene, new T.RingGeometry(r0 / 119, r1 / 119, 160), mat(c, 1), -0.5, 0.0385, 0.7, false).rotation.x = -Math.PI / 2; });
 
   /* ---------- window and city ---------- */
   const city = paint(1024, 640, (g, w, h) => {
-    const s = g.createLinearGradient(0, 0, 0, h); s.addColorStop(0, '#10234a'); s.addColorStop(0.65, '#3d5f8f'); s.addColorStop(1, '#d98a78'); g.fillStyle = s; g.fillRect(0, 0, w, h);
-    g.fillStyle = '#fff'; for (let i = 0; i < 70; i++) { g.globalAlpha = rnd(); g.fillRect(rnd() * w, rnd() * h * 0.5, 2.5, 2.5); } g.globalAlpha = 1;
-    g.fillStyle = '#fff3cf'; g.beginPath(); g.arc(760, 140, 54, 0, 7); g.fill();
-    for (const [col, base, lit] of [['#33507d', 250, 0.12], ['#1b2f52', 180, 0.3], ['#0c1a30', 110, 0.36]]) {
-      for (let x = -20; x < w;) {
-        const bw = 60 + rnd() * 70, bh = base + rnd() * 170; g.fillStyle = col; g.fillRect(x, h - bh, bw, bh);
-        for (let a = x + 9; a < x + bw - 12; a += 17) for (let b = h - bh + 12; b < h; b += 22) if (rnd() < lit) { g.fillStyle = rnd() < 0.8 ? '#ffd98a' : '#9fd6ff'; g.fillRect(a, b, 8, 11); }
-        x += bw + rnd() * 16;
-      }
-    }
+    const s = g.createLinearGradient(0, 0, 0, h); s.addColorStop(0, '#10234a'); s.addColorStop(0.6, '#4a6a9c'); s.addColorStop(1, '#e39a80'); g.fillStyle = s; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#fff'; for (let i = 0; i < 90; i++) { g.globalAlpha = rnd(); const q = 0.6 + rnd(); g.beginPath(); g.arc(rnd() * w, rnd() * h * 0.45, q, 0, 7); g.fill(); } g.globalAlpha = 1;
+    g.fillStyle = '#fff3cf'; g.beginPath(); g.arc(770, 120, 44, 0, 7); g.fill();
+    // ridges from far to near, snow on the far two, and a village in the valley
+    [['#7d95ba', 250, 190, 1], ['#4a6690', 330, 150, 1], ['#2a4266', 430, 110, 0], ['#12233c', 530, 70, 0]].forEach(([col, y0, amp, snow], n) => {
+      const p = []; for (let x = 0; x <= w; x += 4) p.push([x, y0 - amp * (1.02 - 0.6 * Math.abs(Math.sin(x * 0.0061 + n * 2.1)) - 0.25 * Math.abs(Math.sin(x * 0.0163 + n * 4.7)) - 0.11 * Math.abs(Math.sin(x * 0.047 + n)) - 0.05 * Math.abs(Math.sin(x * 0.13 + n * 3)))]);
+      g.beginPath(); g.moveTo(0, h); p.forEach(q => g.lineTo(...q)); g.lineTo(w, h); g.fillStyle = col; g.fill();
+      if (snow) { g.save(); g.clip(); g.fillStyle = 'rgba(244,248,255,.9)'; g.beginPath(); g.moveTo(0, 0); p.forEach(([x, y], i) => g.lineTo(x, Math.max(y, Math.min(y0 - amp * 0.5 + 12 * Math.sin(i * 0.9) + 9 * Math.sin(i * 2.3), y + 58)))); g.lineTo(w, 0); g.fill(); g.restore(); }
+    });
+    for (let i = 0; i < 46; i++) { const a = rnd(), x = 330 + a * 420 + rnd() * 40, y = 520 + rnd() * 90; g.fillStyle = 'rgba(255,205,120,.25)'; g.beginPath(); g.arc(x, y, 7, 0, 7); g.fill(); g.fillStyle = '#ffe2a6'; g.fillRect(x - 1.5, y - 1.5, 3, 3); }
   });
-  const win = group(null, -4.98, 3.55, 0.4); win.rotation.y = Math.PI / 2;
+  const win = group('away', -4.98, 3.55, 0.4); win.rotation.y = Math.PI / 2;
   add(win, new T.PlaneGeometry(3.2, 1.9), new T.MeshBasicMaterial({ map: city }), 0, 0, 0.02, false);
   for (const [w, h, x, y] of [[3.4, 0.12, 0, 1], [3.4, 0.12, 0, -1], [0.12, 2.1, -1.65, 0], [0.12, 2.1, 1.65, 0], [0.07, 1.9, 0, 0]]) add(win, box(w, h, 0.14), cream, x, y, 0.06);
 
@@ -104,7 +104,7 @@ window.Room = (function () {
       g.fillText(c.big, 60, 330); g.fillStyle = '#f4efe6'; g.font = `600 46px ${BODY}`; wrap(g, c.label, 66, 430, w - 130, 56);
     } else {
       g.fillStyle = '#f4efe6'; g.font = `800 92px ${DISPLAY}`; g.fillText('Work I have shipped', 56, 112);
-      const b = [['Commitments in app', 0.83, '83%'], ['Agreements audited', 1, '3,400+'], ['UAT scenarios', 1, '900+']];
+      const b = [['Commitments in app', 0.83, '83%'], ['Agreements audited', 1, '2,600+'], ['UAT scenarios', 1, '900+']];
       b.forEach(([t, v, n], i) => { const y = 180 + i * 128; g.font = `600 32px ${BODY}`; g.fillStyle = '#b5c9cc'; g.fillText(t, 58, y + 24); g.fillStyle = '#1c4753'; g.fillRect(58, y + 42, 720, 44); g.fillStyle = ['#ff7a66', '#ffd98a', '#5fc3c9'][i]; g.fillRect(58, y + 42, 720 * v, 44); g.font = `800 62px ${DISPLAY}`; g.fillText(n, 806, y + 83); });
     }
   };
@@ -145,7 +145,7 @@ window.Room = (function () {
   /* ---------- cinema: trailer ---------- */
   const cinema = group('trailer', 1.95, 3.05, -3.95);
   add(cinema, box(4.0, 2.3, 0.1), dark);
-  const filmTex = paint(832, 468, g => { g.fillStyle = '#000'; g.fillRect(0, 0, 832, 468); g.scale(0.65, 0.65); }, true);
+  const filmTex = paint(1280, 720, g => { g.fillStyle = '#000'; g.fillRect(0, 0, 1280, 720); }, phone ? 0.65 : 1);
   const film = add(cinema, new T.PlaneGeometry(3.86, 2.171), new T.MeshBasicMaterial({ map: filmTex }), 0, 0, 0.06, false);
   const curtain = new T.PlaneGeometry(0.62, 2.75, 40, 1), cp = curtain.attributes.position;
   for (let i = 0; i < cp.count; i++) cp.setZ(i, Math.sin(cp.getX(i) * 46) * 0.055);
@@ -211,7 +211,7 @@ window.Room = (function () {
   orbBase.userData.key = 'orb';
   const core = add(orb, new T.IcosahedronGeometry(0.2, 4), mat('#ff8a70', 0.35, { emissive: '#ff5a48', emissiveIntensity: 0.55 }), 0, 0, 0, false);
   add(orb, new T.SphereGeometry(0.5, 16, 12), new T.MeshBasicMaterial({ visible: false }), 0, 0, 0, false);
-  const N = 1100, dirs = new Float32Array(N * 3), pos = new Float32Array(N * 3), cols = new Float32Array(N * 3);
+  const N = phone ? 1100 : 2400, FINE = phone ? 1 : 0.7, dirs = new Float32Array(N * 3), pos = new Float32Array(N * 3), cols = new Float32Array(N * 3);
   for (let i = 0; i < N; i++) { const y = 1 - 2 * (i + 0.5) / N, r = Math.sqrt(1 - y * y), a = i * 2.39996; dirs.set([Math.cos(a) * r, y, Math.sin(a) * r], i * 3); const c = new T.Color(i % 5 ? '#ffd98a' : '#ff9d8c'); cols.set([c.r, c.g, c.b], i * 3); }
   const pg = new T.BufferGeometry(); pg.setAttribute('position', new T.BufferAttribute(pos, 3)); pg.setAttribute('color', new T.BufferAttribute(cols, 3)); pg.boundingSphere = new T.Sphere(new T.Vector3(), 1);
   const dot = paint(64, 64, g => { const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, '#fff'); r.addColorStop(0.4, 'rgba(255,255,255,.8)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); });
@@ -219,22 +219,14 @@ window.Room = (function () {
   const chaos = new Float32Array(N * 3), words = new Float32Array(N * 2);
   for (let i = 0; i < N; i++) chaos.set([(rnd() - 0.5) * 4.2, (rnd() - 0.35) * 1.9, (rnd() - 0.5) * 2.6], i * 3);
   function spell(text) { const c = document.createElement('canvas'); c.width = 400; c.height = 140; const g = c.getContext('2d', { willReadFrequently: true }); g.font = `900 150px ${DISPLAY}`; g.textAlign = 'center'; g.fillStyle = '#fff'; g.fillText(text, 200, 118, 392); const d = g.getImageData(0, 0, 400, 140).data, hit = []; for (let y = 0; y < 140; y += 3) for (let x = 0; x < 400; x += 3) if (d[(y * 400 + x) * 4 + 3] > 128) hit.push([x, y]); for (let i = 0; i < N; i++) { const h = hit[Math.floor(i * hit.length / N)] || [200, 70]; words[i * 2] = (h[0] - 200) / 400 * 1.75 + 0.12; words[i * 2 + 1] = (70 - h[1]) / 400 * 1.75 + 0.1; } }
-  spell('5,400+');
-  const pts = new T.Points(pg, new T.PointsMaterial({ size: 0.03, map: dot, vertexColors: true, transparent: true, depthWrite: false, blending: T.AdditiveBlending })); pts.raycast = () => {}; orb.add(pts);
+  spell('4,200+');
+  const pts = new T.Points(pg, new T.PointsMaterial({ size: 0.03 * FINE, map: dot, vertexColors: true, transparent: true, depthWrite: false, blending: T.AdditiveBlending })); pts.raycast = () => {}; orb.add(pts);
 
   /* ---------- toy car, nose along +z ---------- */
-  const car = group('drive', 0, 0.035, 0), paintM = mat('#f2b632', 0.28, { metalness: 0.25 }), glass = mat('#16323c', 0.12, { metalness: 0.4 }), wheels = [];
-  const side = (pts, w, m, y) => { const sh = new T.Shape(); sh.moveTo(...pts[0]); for (const q of pts.slice(1)) q.length === 2 ? sh.lineTo(...q) : sh.quadraticCurveTo(...q); const g = new T.ExtrudeGeometry(sh, { depth: w, bevelEnabled: true, bevelSize: 0.018, bevelThickness: 0.03, bevelSegments: 4, curveSegments: 14 }); g.translate(0, y, -w / 2); g.rotateY(-Math.PI / 2); return add(car, g, m, 0, 0, 0, false); };
-  side([[-0.44, 0.02], [-0.47, 0.12, -0.42, 0.17], [-0.1, 0.2, 0.16, 0.18], [0.4, 0.17, 0.45, 0.1], [0.46, 0.02], [-0.44, 0.02]], 0.34, paintM, 0.06);
-  side([[-0.36, 0], [-0.3, 0.13, -0.12, 0.15], [0.04, 0.15, 0.17, 0]], 0.25, glass, 0.235);
-  side([[-0.25, 0], [-0.2, 0.035, -0.11, 0.035], [0.0, 0.035, 0.03, 0]], 0.25, paintM, 0.38);
-  for (const x of [-0.19, 0.19]) for (const z of [-0.27, 0.28]) { const w = new T.Group(); w.position.set(x, 0.1, z); car.add(w); add(w, cyl(0.1, 0.1, 0.08, 28), dark, 0, 0, 0, false).rotation.z = Math.PI / 2; add(w, cyl(0.055, 0.055, 0.086, 20), steel, 0, 0, 0, false).rotation.z = Math.PI / 2; wheels.push(w); }
-  for (const x of [-0.12, 0.12]) { add(car, new T.SphereGeometry(0.036, 14, 10), glow('#fff2c4', 1.4), x, 0.16, 0.465, false); add(car, box(0.07, 0.03, 0.02), glow('#ff4a3a', 1), x, 0.17, -0.47, false); }
-  add(car, box(0.36, 0.035, 0.03), steel, 0, 0.085, 0.485, false); add(car, box(0.36, 0.035, 0.03), steel, 0, 0.085, -0.475, false);
-  add(car, box(0.05, 0.006, 0.36, 0.002), cream, 0, 0.262, 0.27, false);
+  const car = group('drive', 0, 0.039, 0), auto = window.buildCar(T, renderer, car), wheels = auto.wheels;
   const flat = (tex, w, h, z, o, add_) => { const m = add(car, new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: tex, transparent: true, opacity: o, depthWrite: false, blending: add_ ? T.AdditiveBlending : T.NormalBlending }), 0, 0.012, z, false); m.rotation.x = -Math.PI / 2; m.raycast = () => {}; return m; };
   flat(paint(64, 64, g => { const q = g.createRadialGradient(32, 32, 6, 32, 32, 32); q.addColorStop(0, 'rgba(0,0,0,.75)'); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(0, 0, 64, 64); }), 0.72, 1.25, 0, 0.8);
-  flat(paint(64, 64, g => { const q = g.createRadialGradient(32, 62, 2, 32, 62, 56); q.addColorStop(0, 'rgba(255,226,160,1)'); q.addColorStop(1, 'rgba(255,226,160,0)'); g.fillStyle = q; g.beginPath(); g.moveTo(22, 64); g.lineTo(0, 0); g.lineTo(64, 0); g.lineTo(42, 64); g.fill(); }), 1.0, 1.4, 1.15, 0.5, true).rotation.z = Math.PI;
+  flat(paint(64, 64, g => { const q = g.createRadialGradient(32, 62, 2, 32, 62, 56); q.addColorStop(0, 'rgba(255,226,160,1)'); q.addColorStop(1, 'rgba(255,226,160,0)'); g.fillStyle = q; g.beginPath(); g.moveTo(22, 64); g.lineTo(0, 0); g.lineTo(64, 0); g.lineTo(42, 64); g.fill(); }), 1.0, 1.4, 1.15, 0.2, true).rotation.z = Math.PI;
   add(car, box(0.7, 0.6, 1.2), new T.MeshBasicMaterial({ visible: false }), 0, 0.3, 0, false);
   const flag = new T.Group(); flag.visible = false; scene.add(flag);
   const ringM = new T.MeshBasicMaterial({ color: '#ffd98a', transparent: true, opacity: 0.9 });
@@ -274,7 +266,7 @@ window.Room = (function () {
     { s: 3, bg: '#d9584a', fg: '#fff3d6', n: '548', t: 'transactions through the app' },
     { s: 3, bg: '#1f5c66', fg: '#fff3d6', n: '900+', t: 'test scenarios. No stunt doubles.' },
     { s: 3, bg: '#f4efe6', fg: '#14262b', n: '390K+', t: 'app events. One SQL editor.' },
-    { s: 3, bg: '#14262b', fg: '#ffd98a', n: '5,400+', t: 'CRM mismatches. Nowhere left to hide.' },
+    { s: 3, bg: '#14262b', fg: '#ffd98a', n: '4,200+', t: 'CRM mismatches. Nowhere left to hide.' },
     { s: 4.5, bg: '#a92f2f', fg: '#fff3d6', t: C.name, sub: 'Now casting: AI, technical and associate PM roles', big: true }
   ];
   const reelLen = reel.reduce((a, r) => a + r.s, 0); let reelStart = 0, lastFilm = -1, riff = null, riffAt = 0;
@@ -308,11 +300,11 @@ window.Room = (function () {
   const V = (x, y, z) => new T.Vector3(x, y, z);
   const slim = f => f === 'trailer' || f === 'drive';
   const views = {
-    drive: [V(0.3, 9.4, 9.6), V(0, 0, 0.1)], opening: [V(-3.4, 1.35, 10.5), V(0.5, 2.15, -2)],
+    drive: [V(0.3, 9.4, 9.6), V(0, 0, 0.1)], away: [V(-1.5, 3.35, 0.75), V(-4.98, 3.5, 0.4)], garage: [V(-2.1, 0.6, 0.78), V(-2.6, 0.17, -0.8)], opening: [V(-3.4, 1.35, 10.5), V(0.5, 2.15, -2)],
     home: [V(9.2, 6.9, 12.0), V(-0.15, 1.95, -0.5)], work: [V(-0.75, 2.25, 0.55), V(-4.5, 1.9, 0.4)], trailer: [V(1.95, 3.1, 3.6), V(1.95, 3.12, -3.9)],
     skills: [V(4.7, 2.7, 6.6), V(2.95, 0.72, 1.8)], music: [V(1.55, 2.75, -0.6), V(0.75, 1.15, -3.4)], orb: [V(1.0, 2.1, 4.0), V(-0.5, 1.3, 0.7)], board: [V(-2.5, 2.8, 1.4), V(-2.95, 2.55, -3.95)], about: [V(3.6, 2.1, -0.8), V(3.3, 1.45, -3.4)]
   };
-  const anchors = { drive: V(0, 0.6, 0), work: V(-4.3, 2.65, 0.4), trailer: V(2.3, 3.4, -3.8), skills: V(2.95, 1.35, 1.5), music: V(0.6, 1.4, -3.4), orb: V(-0.5, 2.0, 0.7), board: V(-2.95, 3.0, -3.9), about: innerWidth < 760 ? V(3.3, 0.5, -3.0) : V(3.3, 1.9, -3.4) };
+  const anchors = { drive: V(0, 0.6, 0), away: V(-4.9, 4.2, 0.4), work: V(-4.3, 2.65, 0.4), trailer: V(2.3, 3.4, -3.8), skills: V(2.95, 1.35, 1.5), music: V(0.6, 1.4, -3.4), orb: V(-0.5, 2.0, 0.7), board: V(-2.95, 3.0, -3.9), about: innerWidth < 760 ? V(3.3, 0.5, -3.0) : V(3.3, 1.9, -3.4) };
   let focus = null, W = 1, H = 1, yaw = 0, pitch = 0, yawT = 0, pitchT = 0, mx = 0, my = 0, shX = 0, shY = 0, boot = calm ? 1 : 0;
   const cp0 = V(15, 13, 19), cl = V(0, 1.5, 0), tp = V(0, 0, 0), tl = V(0, 0, 0), sph = new T.Spherical();
   let trip = null, near = null, morphT = 1, morph = 1, spinA = 0; const tp2 = V(0, 0, 0), tl2 = V(0, 0, 0);
@@ -324,17 +316,18 @@ window.Room = (function () {
     if (focus === 'home') focus = null;
     const a = W / H, v = views[focus || 'home']; tl.copy(v[1]); tp.copy(v[0]).sub(v[1]);
     if (!focus) { tp.multiplyScalar(T.MathUtils.clamp(1.8 / a, 1.04, 2.45)); sph.setFromVector3(tp); sph.theta += yaw + mx * 0.05; sph.phi = T.MathUtils.clamp(sph.phi + pitch + my * 0.03, 0.55, 1.45); tp.setFromSpherical(sph); if (a < 1) tl.y -= 0.6; }
-    else { const usable = slim(focus) || W <= 760 ? a : a * 0.62; const wantA = focus === 'drive' ? 2.15 : slim(focus) ? 1.75 : focus === 'skills' ? (trip ? 1.75 : 1.4) : focus === 'work' && trip ? 1.22 : 1.0; tp.multiplyScalar(T.MathUtils.clamp(wantA / usable, 1, 2.6) * (W <= 760 && !slim(focus) ? 1.1 : 1)); if (!calm) { tp.x += mx * 0.12; tp.y -= my * 0.08; } }
+    else { const usable = slim(focus) || W <= 760 ? a : a * 0.62; const wantA = focus === 'drive' ? 2.15 : slim(focus) ? 1.75 : focus === 'skills' ? (trip ? 1.75 : 1.4) : focus === 'garage' ? 1.36 : focus === 'work' && trip ? 1.22 : 1.0; if (focus === 'drive' && trip) { tl.x += car.position.x * 0.3; tl.z += car.position.z * 0.3; tp.multiplyScalar(0.84); } tp.multiplyScalar(T.MathUtils.clamp(wantA / usable, 1, 2.6) * (W <= 760 && !slim(focus) ? 1.1 : 1)); if (!calm) { const m = focus === 'garage' ? 0.4 : 1; tp.x += mx * 0.12 * m; tp.y -= my * 0.08 * m; } }
     tp.add(tl);
   }
 
   /* ---------- post ---------- */
-  // quality: 0 bloom, 1 no bloom, 2 fewer pixels. Drops by itself if the page stutters.
-  const caps = [2, 1.5, 1], dbg = renderer.getContext().getExtension('WEBGL_debug_renderer_info');
+  // quality: 0 bloom, 1 no bloom, 2 fewer pixels while moving. Drops by itself if the page stutters.
+  // Once the camera settles, tiers 1 and 2 redraw at full sharpness (rest), as far as the machine can manage.
+  const caps = [2, 1.5, 1.15], full = Math.min(Math.max(devicePixelRatio || 1, phone ? 1 : 1.5), 2); let rest = full, still = 0, sharp = false, slowS = 0.016, sharpN = 0; const dbg = renderer.getContext().getExtension('WEBGL_debug_renderer_info');
   const gpu = dbg ? String(renderer.getContext().getParameter(dbg.UNMASKED_RENDERER_WEBGL)) : '';
   let composer = null, tier = phone || /Intel|SwiftShader|Mali|Adreno/i.test(gpu) ? 1 : 0;
   function size() {
-    W = document.documentElement.clientWidth; H = document.documentElement.clientHeight; const pr = Math.min(devicePixelRatio || 1, caps[tier]), bloomOn = tier === 0;
+    W = document.documentElement.clientWidth; H = document.documentElement.clientHeight; const pr = tier === 0 ? Math.min(full, 2) : sharp ? rest : Math.min(devicePixelRatio || 1, caps[tier]), bloomOn = tier === 0;
     renderer.setPixelRatio(pr); renderer.setSize(W, H, false); camera.aspect = W / H; camera.updateProjectionMatrix();
     if (composer) { composer.renderTarget1.dispose(); composer.renderTarget2.dispose(); composer = null; }
     if (bloomOn) {
@@ -387,7 +380,8 @@ window.Room = (function () {
   function frame() {
     requestAnimationFrame(frame); const raw = clock.getDelta(); if (paused || document.hidden) return;
     const dt = Math.min(raw, 0.05); time += dt; frames++;
-    if (raw < 0.5 && frames > 50 && tier < 2) { slow += (raw - slow) * 0.04; if (slow > 0.029 && frames - since > 70) { tier++; since = frames; slow = 0.016; size(); } }
+    if (sharp && raw < 0.5) { sharpN++; slowS += (raw - slowS) * 0.06; if (sharpN > 25 && slowS > 0.04) { rest = Math.max(Math.min(devicePixelRatio || 1, 1.15), rest * 0.82); slowS = 0.016; sharpN = 0; size(); } }
+    if (!sharp && raw < 0.5 && frames > 50 && tier < 2) { slow += (raw - slow) * 0.04; if (slow > 0.029 && frames - since > 70) { tier++; since = frames; slow = 0.016; size(); } }
     if (boot < 1) boot = Math.min(1, boot + dt / 2.6);
     want.mon = boot > 0.12 ? 1 : 0; want.screen = boot > 0.35 ? 1 : 0; want.lamp = boot > 0.55 && lampOn ? 1 : 0; near = focus || (trip ? (trip.t < 0.5 ? trip.a : trip.b) : null); want.room = boot > 0.7 ? (near === 'trailer' ? 0.12 : near === 'opening' ? 0.2 : near === 'orb' && trip ? 0.3 : lampOn ? 1 : 0.22) : 0.06; if (near === 'trailer') want.lamp = 0.1;
     for (const k in level) level[k] = ease(level[k], want[k], calm ? 99 : 7, dt);
@@ -402,13 +396,14 @@ window.Room = (function () {
       if (morph < 0.999) { const k = 1 - morph, w = tt * 0.7 + i; px += (chaos[i * 3] + Math.sin(w) * 0.06 - px) * k; py += (chaos[i * 3 + 1] + Math.cos(w * 1.3) * 0.06 - py) * k; pz += (chaos[i * 3 + 2] - pz) * k; }
       else if (morph > 1.001) { const k = morph - 1, u = words[i * 2], v = words[i * 2 + 1]; px += (u * tc - px) * k; py += (v - py) * k; pz += (-u * ts - pz) * k; }
       pos[i * 3] = px; pos[i * 3 + 1] = py; pos[i * 3 + 2] = pz; }
-    pg.attributes.position.needsUpdate = true; pts.rotation.y = spinA; pts.material.size = 0.03 + Math.max(0, morph - 1) * 0.036; pts.material.blending = morph > 1.4 ? T.NormalBlending : T.AdditiveBlending; pts.material.size += + Math.max(0, 1 - morph) * 0.022; orb.position.y = 1.4 + Math.sin(tt * 1.3) * 0.04; core.scale.setScalar(Math.max(0.001, (1 + Math.sin(tt * 2.2) * 0.05 + think * 0.35) * (1 - Math.min(1, Math.abs(morph - 1) * 1.6))));
+    pg.attributes.position.needsUpdate = true; pts.rotation.y = spinA; pts.material.size = (0.03 + Math.max(0, morph - 1) * 0.056 + Math.max(0, 1 - morph) * 0.022) * FINE; pts.material.blending = morph > 1.4 ? T.NormalBlending : T.AdditiveBlending; orb.position.y = 1.4 + Math.sin(tt * 1.3) * 0.04; core.scale.setScalar(Math.max(0.001, (1 + Math.sin(tt * 2.2) * 0.05 + think * 0.35) * (1 - Math.min(1, Math.abs(morph - 1) * 1.6))));
     dust.rotation.y = Math.sin(tt * 0.06) * 0.08; dust.position.y = Math.sin(tt * 0.2) * 0.12;
     if (movePlates(dt) || frames < 4) renderer.shadowMap.needsUpdate = true;
 
     yaw = ease(yaw, yawT, 7, dt); pitch = ease(pitch, pitchT, 7, dt); target();
     const k = calm ? 1 : 1 - Math.exp(-(boot < 1 ? 1.9 : trip && !focus ? 7 : 3.4) * dt); cp0.lerp(tp, k); cl.lerp(tl, k); camera.position.copy(cp0); camera.lookAt(cl); if (trip && !focus && !calm) camera.rotateZ(Math.sin(trip.t * Math.PI) * 0.035);
-    const ride = trip && !focus;
+    const ride = trip && !focus, mv = cp0.distanceTo(tp) + cl.distanceTo(tl), busy = mv > (sharp ? 0.3 : 0.05) || (down && down.far) || boot < 1 || (ride && trip.t > 0.002 && trip.t < 0.998) || near === 'drive';
+    still = busy ? 0 : still + dt; if (tier > 0 && sharp !== still > 0.25) { sharp = !sharp; sharpN = 0; slowS = 0.016; size(); }
     const side = focus && !slim(focus) && W > 760, sheet = focus && W <= 760;
     shX = ease(shX, ride ? trip.ox : side ? Math.min(460, W * 0.42) / 2 : !focus && W > 1000 ? -W * 0.045 : 0, calm ? 99 : 4, dt); shY = ease(shY, ride ? trip.oy : sheet ? H * (slim(focus) ? 0.15 : 0.27) : (focus === 'trailer' ? 50 : focus === 'drive' ? 130 : 0), calm ? 99 : 4, dt);
     camera.setViewOffset(W, H, shX, shY, W, H); camera.updateMatrixWorld();
@@ -417,17 +412,18 @@ window.Room = (function () {
 
   const rm = {
     phone, anchors, start() { reelStart = 1; frame(); },
-    focus(k) { focus = k; riff = null; if (k === 'trailer') reelStart = time; if (k !== 'work') rm.monitor(null); hovered = null; canvas.classList.remove('hot'); },
+    focus(k) { focus = k; riff = null; if (k === 'trailer') reelStart = time; if (k !== 'work') rm.monitor(null); auto.wing(k === 'drive' ? 1 : 0); hovered = null; canvas.classList.remove('hot'); },
     onPick(f) { onPick = f; }, onHover(f) { onHover = f; }, onFrame(f) { onFrame = f; },
     tier(n) { tier = n; since = Infinity; size(); }, replay() { riff = null; reelStart = time; }, film(f) { riff = { bg: f.bg, fg: f.fg, t: f.line }; riffAt = time; }, monitor(c) { monTex.redraw(drawMonitor(c)); },
     travel(a, b, t, ox, oy) { if (a === null) { trip = null; return; } if (!trip) trip = {}; if ((a === 'trailer' || b === 'trailer') && t > 0.4 && trip.b !== a && near !== 'trailer' && b === 'trailer') reelStart = time; trip.a = a; trip.b = b; trip.t = t; trip.ox = ox; trip.oy = oy; },
     morph(m) { morphT = m; },
     plate(i, on) { const q = plates[i]; if (!!q.on === !!on) return; if (on) { const used = plates.filter(p => p.on).map(p => p.slot); let s = 0; while (used.includes(s)) s++; q.slot = s; } q.on = on ? 1 : 0; },
-    car(x, z, a, steer) { const d = Math.hypot(x - car.position.x, z - car.position.z) * (Math.sin(a) * (x - car.position.x) + Math.cos(a) * (z - car.position.z) < 0 ? -1 : 1); car.position.x = x; car.position.z = z; car.rotation.y = a; wheels.forEach((w, i) => { w.rotation.order = 'YXZ'; w.rotation.x += d / 0.1; w.rotation.y = i % 2 ? steer : 0; }); anchors.drive.set(x, 0.55, z); beam.material.opacity = 0.7 + Math.sin(time * 4) * 0.25; },
+    car(x, z, a, steer) { const d = Math.hypot(x - car.position.x, z - car.position.z) * (Math.sin(a) * (x - car.position.x) + Math.cos(a) * (z - car.position.z) < 0 ? -1 : 1); car.position.x = x; car.position.z = z; car.rotation.y = a; wheels.forEach((w, i) => { w.rotation.order = 'YXZ'; w.rotation.x += d / auto.radius; w.rotation.y = i % 2 ? steer : 0; }); anchors.drive.set(x, 0.55, z); beam.material.opacity = 0.7 + Math.sin(time * 4) * 0.25; },
     stop(p) { flag.visible = !!p; if (p) flag.position.set(p[0], 0.02, p[1]); },
+    wing(k) { auto.wing(k); }, colour(hex) { auto.paint(hex); },
     lift() { liftT = 3.2; }, spin(on) { playing = on; }, think() { think = 1; }, lamp() { lampOn = !lampOn; }, pause(p) { paused = p; },
     project(k) { v3.copy(anchors[k]).project(camera); return { x: (v3.x + 1) / 2 * W, y: (1 - v3.y) / 2 * H, W, H }; },
-    repaint() { [monTex, boardTex, marqTex, poster].forEach(t => t.redo()); spell('5,400+'); }, ready() { return boot >= 1; }, stats() { return { frames, time, tier, gpu, pr: renderer.getPixelRatio(), W, H, calls: renderer.info.render.calls, tris: renderer.info.render.triangles }; }
+    repaint() { [monTex, boardTex, marqTex, poster].forEach(t => t.redo()); spell('4,200+'); }, ready() { return boot >= 1; }, stats() { return { sharp, rest, frames, time, tier, gpu, pr: renderer.getPixelRatio(), W, H, calls: renderer.info.render.calls, tris: renderer.info.render.triangles }; }
   };
   return rm;
 })();
