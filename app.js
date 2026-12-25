@@ -5,7 +5,7 @@
   const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
   const panel = $('#panel'), pbody = $('#pbody'), title = $('#ptitle'), fast = $('#fast'), spots = $('#spots'), dock = $('#dock'), wide = () => innerWidth > 760;
   const links = `<div class="row"><a class="btn go" href="mailto:${esc(C.email)}">${esc(C.email)}</a><a class="btn" href="${esc(C.linkedin)}" target="_blank" rel="noopener">LinkedIn</a><a class="btn" href="${esc(C.github)}" target="_blank" rel="noopener">GitHub</a><a class="btn" href="${esc(C.resume)}" target="_blank" rel="noopener">Resume</a></div>`;
-  const aboutHTML = `<img class="portrait" src="photos/suit.jpg" width="450" height="600" alt="${esc(C.name)} in a dark suit, smiling"><p>${esc(C.about.text)}</p><dl>${C.about.items.map(([t, d]) => `<dt>${esc(t)}</dt><dd>${esc(d)}</dd>`).join('')}<dt>Off the clock</dt><dd>${esc(C.about.offTheClock)}</dd></dl>`;
+  const aboutHTML = `<img class="portrait" src="photos/suit.jpg?v=12" width="570" height="760" alt="${esc(C.name)} in a dark suit, smiling"><p>${esc(C.about.text)}</p><dl>${C.about.items.map(([t, d]) => `<dt>${esc(t)}</dt><dd>${esc(d)}</dd>`).join('')}<dt>Off the clock</dt><dd>${esc(C.about.offTheClock)}</dd></dl>`;
   $('#role').textContent = C.name + ', ' + C.role.toLowerCase(); $('#hello h1').textContent = C.tagline;
 
   /* ---------- windows ---------- */
@@ -22,7 +22,7 @@
       $('#lift').onclick = () => R && R.lift(); show();
     } },
     music: { label: 'Music', title: 'Music', at: 'both', open() { M.open(pbody); }, icon: '<path d="M9 18V5.500l11-2V16"/><circle cx="6.300" cy="18" r="2.700"/><circle cx="17.300" cy="16" r="2.700"/>' },
-    away: { label: 'Travel', title: C.travel.title, at: 'both', open() { pbody.innerHTML = `<p>${esc(C.travel.text)}</p><div class="album">${C.travel.photos.map(p => `<img src="photos/${p.file}" width="${p.w}" height="${p.h}" alt="${esc(p.alt)}">`).join('')}</div>`; }, icon: '<path d="M2.500 19.500 9 8l4 6.500 2.500-3.500 6 8.500z"/><circle cx="17.500" cy="6" r="1.800"/>' },
+    away: { label: 'Travel', title: C.travel.title, at: 'both', open() { pbody.innerHTML = `<p>${esc(C.travel.text)}</p><div class="album">${C.travel.photos.map(p => `<img src="photos/${p.file}?v=12" width="${p.w}" height="${p.h}" alt="${esc(p.alt)}">`).join('')}</div>`; }, icon: '<path d="M2.500 19.500 9 8l4 6.500 2.500-3.500 6 8.500z"/><circle cx="17.500" cy="6" r="1.800"/>' },
     garage: { label: 'Garage', title: 'The dream car', at: 'room', slim: true, open() { window.Drive.show(pbody, () => go('drive')); }, icon: '<path d="M2.500 16.500v-3.300l3.700-1.400C8 8.700 10 7.500 13 7.500c3.200 0 5 1.700 6.500 3.700l2 1.300v4H20M9.500 16.500h6"/><circle cx="7" cy="16.500" r="2.200"/><circle cx="17.800" cy="16.500" r="2.200"/>' },
     drive: { title: 'Five stops, one career', at: 'room', slim: true, open() { window.Drive.open(pbody); } },
     contact: { label: 'Contact', title: 'Say hello', at: 'desk', open() { pbody.innerHTML = `<p>I am looking for AI product manager, technical product manager and associate product manager roles.</p>${links}`; }, icon: '<rect x="3" y="5.500" width="18" height="13.500" rx="2.200"/><path d="m3.800 7.300 8.200 6.200 8.200-6.200"/>' }
@@ -67,7 +67,7 @@
 
   /* ---------- fast version ---------- */
   fast.innerHTML = `<div class="wrap"><div class="row" style="margin:0"><button class="btn go" id="toroom">Open the 3D version</button><a class="btn" href="${esc(C.resume)}" target="_blank" rel="noopener">Resume</a></div>
-    <img class="portrait" src="photos/suit.jpg" width="450" height="600" alt="${esc(C.name)} in a dark suit, smiling"><h1 tabindex="-1">${esc(C.name)}</h1><p class="lead">${esc(C.role)}. ${esc(C.about.text)}</p>${links.replace(/<a class="btn" href="[^"]*pdf"[^>]*>Resume<\/a>/, '')}
+    <img class="portrait" src="photos/suit.jpg?v=12" width="570" height="760" alt="${esc(C.name)} in a dark suit, smiling"><h1 tabindex="-1">${esc(C.name)}</h1><p class="lead">${esc(C.role)}. ${esc(C.about.text)}</p>${links.replace(/<a class="btn" href="[^"]*pdf"[^>]*>Resume<\/a>/, '')}
     <h2>Work</h2>${C.cases.map((c, i) => `${i && C.cases[i - 1].group === c.group ? '' : `<h3 class="grp">${esc(c.group)}</h3>`}<article><strong>${c.summary ? '' : esc(c.big)}</strong><div><h3>${esc(c.title)}</h3>${c.summary ? `<p>${esc(c.summary)}</p>` : `<p>${esc(c.problem)}</p><p>${esc(c.did)}</p><p><b>${esc(c.result)}</b></p>`}</div></article>`).join('')}
     <h2>Skills</h2><dl>${C.skills.map(s => `<dt>${esc(s.name)}</dt><dd>${esc(s.proof)}</dd>`).join('')}</dl><h2>Experience and education</h2><dl>${C.about.items.map(([t, d]) => `<dt>${esc(t)}</dt><dd>${esc(d)}</dd>`).join('')}</dl></div>`;
   if (R) $('#toroom').onclick = () => go(base); else $('#toroom').remove();

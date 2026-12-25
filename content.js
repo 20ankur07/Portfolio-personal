@@ -97,7 +97,7 @@ window.CONTENT = {
     text: 'I like travelling, and I like mountains. Ideally both at once.',
     photos: [
       { file: 'valley.jpg', w: 700, h: 752, alt: 'Ankur in a white polo and sunglasses, sitting on a stone wall above a green mountain valley' },
-      { file: 'temple.jpg', w: 378, h: 540, alt: 'Ankur in a tan jacket and knitted headband in front of a stone temple under a cloudy sky' }
+      { file: 'temple.jpg', w: 738, h: 792, alt: 'Ankur in a tan jacket and knitted headband in front of a stone temple under a cloudy sky' }
     ]
   },
 
