@@ -1,22 +1,19 @@
-/* Panels, buttons and the fast version. The 3D part is in room.js. */
+/* The computer: its desktop, windows and dock, the hotspots in the room, and the fast version.
+   The address after # says what is open: nothing is the computer in its room, desk is the desktop, room is the whole room. */
 (function () {
-  const C = window.CONTENT, R = window.Room, M = window.Music, $ = s => document.querySelector(s), body = document.body;
+  const C = window.CONTENT, R = window.Room, M = window.Music, $ = s => document.querySelector(s), body = document.body, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
-  const panel = $('#panel'), pbody = $('#pbody'), title = $('#ptitle'), fast = $('#fast'), spots = $('#spots');
+  const panel = $('#panel'), pbody = $('#pbody'), title = $('#ptitle'), fast = $('#fast'), spots = $('#spots'), dock = $('#dock'), wide = () => innerWidth > 760;
   const links = `<div class="row"><a class="btn go" href="mailto:${esc(C.email)}">${esc(C.email)}</a><a class="btn" href="${esc(C.linkedin)}" target="_blank" rel="noopener">LinkedIn</a><a class="btn" href="${esc(C.github)}" target="_blank" rel="noopener">GitHub</a><a class="btn" href="${esc(C.resume)}" target="_blank" rel="noopener">Resume</a></div>`;
-  const aboutHTML = `<img class="portrait" src="photos/suit.jpg" width="450" height="600" alt="${esc(C.name)} in a dark suit, smiling"><p>${esc(C.about.text)}</p><dl>${C.about.items.map(([t, d]) => `<dt>${esc(t)}</dt><dd>${esc(d)}</dd>`).join('')}</dl>`;
-  $('#role').textContent = C.role; $('#intro').textContent = C.intro;
+  const aboutHTML = `<img class="portrait" src="photos/suit.jpg" width="450" height="600" alt="${esc(C.name)} in a dark suit, smiling"><p>${esc(C.about.text)}</p><dl>${C.about.items.map(([t, d]) => `<dt>${esc(t)}</dt><dd>${esc(d)}</dd>`).join('')}<dt>Off the clock</dt><dd>${esc(C.about.offTheClock)}</dd></dl>`;
+  $('#role').textContent = C.name + ', ' + C.role.toLowerCase(); $('#hello h1').textContent = C.tagline;
 
-  /* ---------- panels ---------- */
-  const loaded = new Set(); let turn = 0, right = 0;
-  const things = {
-    work: { label: 'Work', title: 'Work', open: listCases },
-    trailer: { label: 'Trailer', title: 'The trailer', slim: true, open() {
-      pbody.innerHTML = `<p>My work so far as a trailer. Or put one of my favourites on the big screen.</p><div class="chips">${C.films.map((f, i) => `<button data-f="${i}">${esc(f.name)}</button>`).join('')}</div><div class="row"><button class="btn go" id="replay">Play again</button><button class="btn" id="towork">See the real case studies</button></div>`;
-      $('#replay').onclick = () => R && R.replay(); pbody.querySelectorAll('[data-f]').forEach(b => b.onclick = () => R && R.film(C.films[b.dataset.f])); $('#towork').onclick = () => go('work');
-    } },
-    drive: { label: 'Drive', title: 'Take it for a spin', slim: true, open() { window.Drive.open(pbody); } },
-    skills: { label: 'Skills', title: 'Load the bar', open() {
+  /* ---------- windows ---------- */
+  // at: where it opens. desk = on the computer, both = on the computer or at the object in the room, room = always at the object
+  const loaded = new Set(), things = {
+    work: { label: 'Work', title: 'Work', at: 'desk', wide: true, open: openWork, icon: '<rect x="3" y="7.5" width="18" height="12" rx="2.2"/><path d="M8.5 7.5V6a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v1.5M3 12.8h18"/>' },
+    about: { label: 'About', title: 'About me', at: 'desk', open() { pbody.innerHTML = aboutHTML + links; }, icon: '<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.6-4.2 3.6-6 7.500-6s6.900 1.800 7.500 6"/>' },
+    skills: { label: 'Skills', title: 'Load the bar', at: 'room', icon: '<path d="M7 12h10M7 6.500v11M17 6.500v11M3.800 9v6M20.200 9v6"/>', open() {
       pbody.innerHTML = `<p>Each plate is something I bring. Load them and see what it adds up to.</p><p><span id="load"></span></p><div class="plates">${C.skills.map((s, i) => `<button data-i="${i}" style="--c:${s.color}"><i></i><b>${esc(s.name)}, ${s.kg} kg a side</b><small>${esc(s.proof)}</small></button>`).join('')}</div><div class="row"><button class="btn go" id="lift">Lift it</button><button class="btn" id="all">Load everything</button></div>`;
       const show = () => { pbody.querySelectorAll('[data-i]').forEach(b => b.setAttribute('aria-pressed', loaded.has(+b.dataset.i))); $('#load').textContent = 20 + 2 * [...loaded].reduce((a, i) => a + C.skills[i].kg, 0) + ' kg'; $('#all').textContent = loaded.size === C.skills.length ? 'Clear the bar' : 'Load everything'; };
       const put = (i, on) => { on ? loaded.add(i) : loaded.delete(i); if (R) R.plate(i, on); };
@@ -24,41 +21,26 @@
       $('#all').onclick = () => { const on = loaded.size < C.skills.length; C.skills.forEach((_, i) => { if (loaded.has(i) !== on) put(i, on); }); show(); };
       $('#lift').onclick = () => R && R.lift(); show();
     } },
-    music: { label: 'Music', title: 'On the turntable', open() { M.open(pbody); } },
-    orb: { label: 'Ask me', title: 'Ask about me', open() {
-      pbody.innerHTML = `<div id="chat" aria-live="polite"><p>Hi. Ask me something, or pick a question.</p></div><div class="chips">${C.answers.map((a, i) => `<button data-q="${i}">${esc(a.q)}</button>`).join('')}</div><form id="ask"><input id="askbox" aria-label="Your question" placeholder="Type a question" autocomplete="off" maxlength="200"><button class="btn go">Ask</button></form><p class="soft">Prepared answers, not a live AI model.</p>`;
-      const chat = $('#chat'), say = (t, me) => { const p = document.createElement('p'); p.textContent = t; if (me) p.className = 'me'; chat.append(p); p.scrollIntoView({ block: 'nearest' }); };
-      const reply = (q, a) => { say(q, true); if (R) R.think(); setTimeout(() => say(a), 450); };
-      pbody.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { const a = C.answers[b.dataset.q]; b.remove(); reply(a.q, a.a); });
-      $('#ask').onsubmit = e => {
-        e.preventDefault(); const q = $('#askbox').value.trim(); if (!q) return; $('#askbox').value = '';
-        const words = q.toLowerCase().match(/[a-z]+/g) || []; let best = null, top = 0;
-        for (const a of C.answers) { const set = a.words.split(' '), n = words.filter(w => set.includes(w)).length; if (n > top) { top = n; best = a; } }
-        reply(q, best ? best.a : `I have not written an answer for that one. Email me at ${C.email} and I will answer it properly.`);
-      };
-    } },
-    board: { label: 'Ship or cut', title: 'Ship it or cut it?', open() { turn = 0; right = 0; deal(); } },
-    away: { label: 'Travel', title: C.travel.title, open() { pbody.innerHTML = `<p>${esc(C.travel.text)}</p><div class="album">${C.travel.photos.map(p => `<img src="photos/${p.file}" width="${p.w}" height="${p.h}" alt="${esc(p.alt)}">`).join('')}</div>`; } },
-    about: { label: 'About', title: 'About me', open() { pbody.innerHTML = aboutHTML + links; } },
-    contact: { title: 'Say hello', open() { pbody.innerHTML = `<p>I am looking for AI product manager, technical product manager and associate product manager roles.</p>${links}`; } }
+    music: { label: 'Music', title: 'Music', at: 'both', open() { M.open(pbody); }, icon: '<path d="M9 18V5.500l11-2V16"/><circle cx="6.300" cy="18" r="2.700"/><circle cx="17.300" cy="16" r="2.700"/>' },
+    away: { label: 'Travel', title: C.travel.title, at: 'both', open() { pbody.innerHTML = `<p>${esc(C.travel.text)}</p><div class="album">${C.travel.photos.map(p => `<img src="photos/${p.file}" width="${p.w}" height="${p.h}" alt="${esc(p.alt)}">`).join('')}</div>`; }, icon: '<path d="M2.500 19.500 9 8l4 6.500 2.500-3.500 6 8.500z"/><circle cx="17.500" cy="6" r="1.800"/>' },
+    garage: { label: 'Garage', title: 'The dream car', at: 'room', slim: true, open() { window.Drive.show(pbody, () => go('drive')); }, icon: '<path d="M2.500 16.500v-3.300l3.700-1.400C8 8.700 10 7.500 13 7.500c3.200 0 5 1.700 6.500 3.700l2 1.300v4H20M9.500 16.500h6"/><circle cx="7" cy="16.500" r="2.200"/><circle cx="17.800" cy="16.500" r="2.200"/>' },
+    drive: { title: 'Five stops, one career', at: 'room', slim: true, open() { window.Drive.open(pbody); } },
+    contact: { label: 'Contact', title: 'Say hello', at: 'desk', open() { pbody.innerHTML = `<p>I am looking for AI product manager, technical product manager and associate product manager roles.</p>${links}`; }, icon: '<rect x="3" y="5.500" width="18" height="13.500" rx="2.200"/><path d="m3.800 7.300 8.200 6.200 8.200-6.200"/>' }
   };
 
-  function listCases() {
-    if (want >= 0) { const i = want; want = -1; return showCase(i); }
-    title.textContent = 'Work'; if (R) R.monitor(null);
-    pbody.innerHTML = `<ul class="list">${C.cases.map((c, i) => `<li>${i && C.cases[i - 1].group === c.group ? '' : `<h3>${esc(c.group)}</h3>`}<button data-c="${i}"><b>${esc(c.title)}</b><small>${esc(c.where)}</small>${c.summary ? '' : `<strong>${esc(c.big)}</strong>`}</button></li>`).join('')}</ul>`;
-    pbody.scrollTop = 0; pbody.querySelectorAll('[data-c]').forEach(b => b.onclick = () => showCase(+b.dataset.c));
+  /* ---------- work: projects on the left, the open one on the right ---------- */
+  function openWork() {
+    pbody.innerHTML = `<div class="wk"><nav aria-label="Projects">${C.cases.map((c, i) => `${i && C.cases[i - 1].group === c.group ? '' : `<h3>${esc(c.group)}</h3>`}<button data-c="${i}"><b>${esc(c.title)}</b><small>${c.summary ? '' : esc(c.big + ' ' + c.label)}</small></button>`).join('')}</nav><article class="case"></article></div>`;
+    pbody.querySelectorAll('[data-c]').forEach(b => b.onclick = () => showCase(+b.dataset.c, true)); if (wide()) showCase(0);
   }
-  const caseBody = c => c.summary ? `<p>${esc(c.summary)}</p>` : `<h4>Problem</h4><p>${esc(c.problem)}</p><h4>What I did</h4><p>${esc(c.did)}</p><h4>Result</h4><p>${esc(c.result)}</p>`;
-  function showCase(i) {
-    const c = C.cases[i], N = C.cases.length, n = (i + 1) % N, b = (i + N - 1) % N; if (R) R.monitor(c);
-    pbody.innerHTML = `<div class="case"><h3 tabindex="-1">${esc(c.title)}</h3><p class="soft">${esc(c.where)}</p>${c.summary ? '' : `<div class="fig"><strong>${esc(c.big)}</strong><span>${esc(c.label)}</span></div>`}${c.demo ? '<button class="btn go watch" id="watch">Watch the dashboard clip</button><div id="demo"></div>' : ''}${caseBody(c)}<div class="row"><button class="btn" id="prevc" aria-label="Previous: ${esc(C.cases[b].title)}">&#8592;</button><button class="btn go" id="nextc">Next: ${esc(C.cases[n].title)}</button><button class="btn" id="allc">All work</button></div></div>`;
-    pbody.scrollTop = 0; pbody.querySelector('h3').focus({ preventScroll: true }); if (c.demo) { demos[c.demo]($('#demo'), c); $('#watch').onclick = () => theatre(c.demo); } $('#nextc').onclick = () => showCase(n); $('#prevc').onclick = () => showCase(b); $('#allc').onclick = listCases;
-  }
-  // a clip in a large overlay; the browser handles Escape and focus
-  function theatre(kind) {
-    const d = document.createElement('dialog'); d.id = 'theatre'; d.setAttribute('aria-label', window.Clips.kinds[kind].name + ' clip'); d.innerHTML = '<button class="btn" id="tclose">Close</button><div></div><p class="soft">Rebuilt from my live dashboard. Headline numbers are real. Names, records and deck scores are samples.</p>'; body.append(d);
-    d.addEventListener('close', () => d.remove()); d.addEventListener('keydown', e => { if (e.key === 'Escape') e.stopPropagation(); }); d.onclick = e => { if (e.target === d) d.close(); }; d.querySelector('#tclose').onclick = () => d.close(); d.showModal(); window.Clips.mount(d.querySelector('div'), kind);
+  function showCase(i, asked) {
+    const c = C.cases[i], n = (i + 1) % C.cases.length, wk = $('.wk'), el = $('.case'); if (!el) return; wk.classList.add('one');
+    pbody.querySelectorAll('[data-c]').forEach((b, k) => k === i ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current'));
+    el.innerHTML = `<button class="btn back">All projects</button><h3 tabindex="-1">${esc(c.title)}</h3><p class="soft">${esc(c.where)}</p>${c.summary ? '' : `<div class="fig"><strong>${esc(c.big)}</strong><span>${esc(c.label)}</span></div>`}${c.demo ? '<div id="clip"></div><p class="soft note">Rebuilt from my live dashboard. Headline numbers are real. Names, records and deck scores are samples.</p>' : ''}${c.summary ? `<p>${esc(c.summary)}</p>` : `<h4>Problem</h4><p>${esc(c.problem)}</p><h4>What I did</h4><p>${esc(c.did)}</p><h4>Result</h4><p>${esc(c.result)}</p>`}${c.demo ? '<div id="demo"></div>' : ''}<div class="row"><button class="btn go" id="nextc">Next: ${esc(C.cases[n].title)}</button></div>`;
+    el.scrollTop = 0; pbody.scrollTop = 0; if (asked) el.querySelector('h3').focus({ preventScroll: true });
+    if (c.demo) { window.Clips.mount($('#clip'), c.demo); demos[c.demo]($('#demo')); }
+    $('#nextc').onclick = () => showCase(n, true); el.querySelector('.back').onclick = () => { wk.classList.remove('one'); el.innerHTML = ''; pbody.scrollTop = 0; form('work'); };
+    form(c.summary ? 'work' : 'n:' + c.big);
   }
   /* ---------- try-it demos, sample data only ---------- */
   const demos = {
@@ -66,82 +48,107 @@
       // name, full marks, pass mark (from the rulebook), starting score of the sample deck
       const P = [['Market', 9, 6, 7], ['Unit economics', 8, 6, 3], ['Financials', 9, 6, 4], ['About the company', 8, 6, 7], ['Founder background', 10, 7, 8], ['Funding ask', 8, 6, 6], ['Problem statement', 8, 6, 7]], v = P.map(p => p[3]);
       el.innerHTML = `<h4>Try it: screen a deck</h4><p>Drag the scores. A deck is ready only when all 7 reach their pass mark, however high the total is.</p><div class="scores">${P.map((p, i) => `<label><span>${p[0]}</span><input type="range" data-p="${i}" min="0" max="${p[1]}" value="${p[3]}" style="--mark:${p[2] / p[1]}"><b></b></label>`).join('')}</div><div id="verdict" aria-live="polite"></div><p class="soft note">Sample deck, scored with the real parameters and pass marks.</p>`;
-      const draw = first => {
+      const draw = () => {
         const miss = P.filter((p, i) => v[i] < p[2]), ok = !miss.length, sum = v.reduce((a, b) => a + b, 0);
         el.querySelectorAll('[data-p]').forEach((r, i) => { r.nextElementSibling.textContent = v[i] + '/' + P[i][1]; r.parentNode.classList.toggle('ok', v[i] >= P[i][2]); });
         el.querySelector('#verdict').innerHTML = ok ? `<p><b>${sum} of 60. Ready for the team to evaluate.</b></p>` : `<p><b>${sum} of 60. Needs info, so the founder gets an email.</b></p><blockquote>Thanks for sharing your deck. Before we can review it, please add more on: ${miss.map(m => m[0].toLowerCase()).join(', ')}.</blockquote>`;
-        if (R && !first) R.monitor({ big: sum + '/60', label: ok ? 'Ready for the team' : miss.length + ' below pass mark. Founder emailed.' });
       };
-      el.querySelectorAll('[data-p]').forEach(r => r.oninput = () => { v[+r.dataset.p] = +r.value; draw(); }); draw(true);
+      el.querySelectorAll('[data-p]').forEach(r => r.oninput = () => { v[+r.dataset.p] = +r.value; draw(); }); draw();
     },
-    audit(el, c) {
+    audit(el) {
       const rows = [['Investor name', 'A. Sharma', 'A. Sharma'], ['Commitment', 'INR 25,00,000', 'INR 2,50,000'], ['Fund', 'Fund II', 'Fund II'], ['Signed on', '14 Mar 2025', '14 May 2025'], ['Nominee', 'R. Sharma', 'R. Sharma'], ['Bank account', 'ends 4471', 'ends 4417']], bad = rows.filter(r => r[1] !== r[2]).length, t0 = performance.now(); let found = 0, misses = 0;
       el.innerHTML = `<h4>Try it: beat the audit tool</h4><p>Tap the ${bad} rows where the CRM does not match the signed agreement.</p><div class="rows"><div class="hd"><span>Agreement</span><span>CRM</span></div>${rows.map((r, i) => `<button data-r="${i}"><small>${r[0]}</small><span>${r[1]}</span><span>${r[2]}</span></button>`).join('')}</div><div id="verdict" aria-live="polite"><p>0 of ${bad} found.</p></div><button class="btn" id="run">Run the audit for me</button><p class="soft note">Made-up sample record.</p>`;
-      const end = byTool => { el.querySelector('#run').remove(); el.querySelector('#verdict').innerHTML = `<p><b>${byTool ? 'All ' + bad + ' flagged.' : 'All ' + bad + ' found in ' + Math.max(2, Math.round((performance.now() - t0) / 1000)) + ' seconds' + (misses ? ', with ' + misses + ' false alarm' + (misses > 1 ? 's' : '') : '') + '.'}</b> That was one record. The real tool has been through 2,600+.</p>`; if (R) R.monitor(c); };
-      const hit = b => { b.classList.add('bad'); b.disabled = true; found++; if (R) R.monitor({ big: found + '/' + bad, label: 'mismatches flagged' }); el.querySelector('#verdict').innerHTML = `<p>${found} of ${bad} found.</p>`; };
+      const end = byTool => { el.querySelector('#run').remove(); el.querySelector('#verdict').innerHTML = `<p><b>${byTool ? 'All ' + bad + ' flagged.' : 'All ' + bad + ' found in ' + Math.max(2, Math.round((performance.now() - t0) / 1000)) + ' seconds' + (misses ? ', with ' + misses + ' false alarm' + (misses > 1 ? 's' : '') : '') + '.'}</b> That was one record. The real tool has been through 2,600+.</p>`; };
+      const hit = b => { b.classList.add('bad'); b.disabled = true; found++; el.querySelector('#verdict').innerHTML = `<p>${found} of ${bad} found.</p>`; };
       el.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { const r = rows[b.dataset.r]; if (r[1] !== r[2]) { hit(b); if (found === bad) end(false); } else { misses++; b.classList.add('fine'); b.disabled = true; el.querySelector('#verdict').innerHTML = `<p>${r[0]} matches. ${found} of ${bad} found.</p>`; } });
       el.querySelector('#run').onclick = () => { el.querySelectorAll('[data-r]').forEach(b => { const r = rows[b.dataset.r]; if (r[1] !== r[2] && !b.disabled) hit(b); b.disabled = true; }); end(true); };
     }
   };
 
-  function deal() {
-    const b = C.board[turn];
-    if (!b) { pbody.innerHTML = `<p class="card">We agreed on ${right} of ${C.board.length}.</p><p style="margin-top:14px">${right === C.board.length ? 'We would get through a roadmap meeting quickly.' : 'The ones we disagree on would make a good first conversation.'}</p><div class="row"><button class="btn go" id="again">Play again</button><button class="btn" id="hi">Talk it through</button></div>`; $('#again').onclick = things.board.open; $('#hi').onclick = () => go('contact'); return; }
-    pbody.innerHTML = `<p>You run the roadmap for an investor app. Make the call, then see mine. Card ${turn + 1} of ${C.board.length}.</p><div class="card">${esc(b.card)}</div><div class="two"><button class="btn" id="cut">Cut it</button><button class="btn go" id="ship">Ship it</button></div><div id="why" aria-live="polite"></div>`;
-    const call = ship => { const ok = ship === b.ship; if (ok) right++; $('.two').remove(); $('#why').innerHTML = `<p style="margin-top:14px"><b>${ok ? 'Same call.' : 'I went the other way.'}</b> ${esc(b.why)}</p><button class="btn go" id="nx">${turn + 1 < C.board.length ? 'Next card' : 'See the score'}</button>`; $('#nx').focus(); $('#nx').onclick = () => { $('.card').classList.add(ship ? 'r' : 'l'); turn++; setTimeout(deal, 260); }; };
-    $('#cut').onclick = () => call(false); $('#ship').onclick = () => call(true);
-  }
-
   /* ---------- fast version ---------- */
-  fast.innerHTML = `<div class="wrap"><div class="row" style="margin:0"><button class="btn go" id="toroom">${R ? 'Enter the 3D room' : ''}</button><a class="btn" href="${esc(C.resume)}" target="_blank" rel="noopener">Resume</a></div>
+  fast.innerHTML = `<div class="wrap"><div class="row" style="margin:0"><button class="btn go" id="toroom">Open the 3D version</button><a class="btn" href="${esc(C.resume)}" target="_blank" rel="noopener">Resume</a></div>
     <img class="portrait" src="photos/suit.jpg" width="450" height="600" alt="${esc(C.name)} in a dark suit, smiling"><h1 tabindex="-1">${esc(C.name)}</h1><p class="lead">${esc(C.role)}. ${esc(C.about.text)}</p>${links.replace(/<a class="btn" href="[^"]*pdf"[^>]*>Resume<\/a>/, '')}
     <h2>Work</h2>${C.cases.map((c, i) => `${i && C.cases[i - 1].group === c.group ? '' : `<h3 class="grp">${esc(c.group)}</h3>`}<article><strong>${c.summary ? '' : esc(c.big)}</strong><div><h3>${esc(c.title)}</h3>${c.summary ? `<p>${esc(c.summary)}</p>` : `<p>${esc(c.problem)}</p><p>${esc(c.did)}</p><p><b>${esc(c.result)}</b></p>`}</div></article>`).join('')}
     <h2>Skills</h2><dl>${C.skills.map(s => `<dt>${esc(s.name)}</dt><dd>${esc(s.proof)}</dd>`).join('')}</dl><h2>Experience and education</h2><dl>${C.about.items.map(([t, d]) => `<dt>${esc(t)}</dt><dd>${esc(d)}</dd>`).join('')}</dl></div>`;
   if (R) $('#toroom').onclick = () => go(base); else $('#toroom').remove();
 
-  /* ---------- routing: the address after # says what is open ---------- */
-  let cur = null, from = null, base = '', want = -1;
+  /* ---------- the wallpaper follows what is open ---------- */
+  let cur = null, view = 'hero', from = null, base = '', formed = 'name', wallAt = 0;
+  function form(k) { formed = k; if (R) R.shape(k); }
+  // give the particles the largest part of the desktop that the window leaves free
+  function room() {
+    if (!R || view !== 'desk') return; const W = innerWidth, H = innerHeight;
+    if (panel.hidden) return R.stage(0.5, 0.42, 1, 0.84); if (!wide()) { const t = panel.offsetTop / H; return R.stage(0.5, (t + 0.08) / 2, 1, t - 0.08); }
+    const l = (panel.offsetLeft + shift.x) / W, r = 1 - l - panel.offsetWidth / W; l >= r ? R.stage(l / 2, 0.44, l, 0.84) : R.stage(1 - r / 2, 0.44, r, 0.84);
+  }
+  const wallBtn = $('#wall'), setWall = i => { wallAt = i; if (R) R.wallpaper(i); body.dataset.wall = i; wallBtn.querySelector('span').textContent = window.Walls[i].name; };
+  wallBtn.onclick = () => setWall((wallAt + 1) % window.Walls.length);
+
+  /* ---------- windows can be dragged by their title bar ---------- */
+  const shift = { x: 0, y: 0 }, bar = panel.querySelector('.bar'); let grab = null;
+  const move = (x, y) => { shift.x = x; shift.y = y; panel.style.translate = `${x}px ${y}px`; };
+  bar.addEventListener('pointerdown', e => { if (e.target.closest('button') || !wide() || view !== 'desk') return; grab = { x: e.clientX - shift.x, y: e.clientY - shift.y }; bar.setPointerCapture(e.pointerId); });
+  bar.addEventListener('pointermove', e => { if (!grab) return; const L = panel.offsetLeft, T = panel.offsetTop, w = panel.offsetWidth; move(Math.max(16 - L, Math.min(innerWidth - w - L - 16, e.clientX - grab.x)), Math.max(70 - T, Math.min(innerHeight - T - 120, e.clientY - grab.y))); room(); });
+  for (const n of ['pointerup', 'pointercancel']) bar.addEventListener(n, () => { grab = null; });
+  addEventListener('resize', () => { move(0, 0); room(); });
+
+  /* ---------- moving between places ---------- */
+  const places = { '': 'hero', desk: 'desk', room: 'home' }, viewBtn = $('#viewBtn'); let moved = 0;
   // the song has to start inside the click itself, or browsers block the sound
   function go(k) { if (k === 'music') M.start(); if (location.hash.slice(1) === k) route(); else location.hash = k; }
   function route() {
-    const hash = location.hash.slice(1); let k = hash; if (!R && !k) k = 'fast'; if (k !== 'fast' && !things[k]) k = '';
-    if (hash === '' || hash === 'room') base = hash;
-    const room = k !== 'fast', film = room && !things[k] && base === '' && window.Story; fast.hidden = room; if (R) R.pause(!room);
-    for (const s of ['header', '#spots', '#hello', '#scene']) $(s).inert = !room;
-    if (room) $('nav').prepend(M.pill); else body.append(M.pill);
-    if (!room) { fast.scrollTop = 0; fast.querySelector('h1').focus({ preventScroll: true }); }
-    if (cur === 'drive' && window.Drive) window.Drive.close();
-    const t = things[k]; body.classList.toggle('in', !!t); panel.hidden = !t;
-    if (R) { R.focus(t ? (k === 'contact' ? 'about' : k) : null); }
-    if (window.Story) window.Story.show(!!film); if (!film && R) C.skills.forEach((_, i) => R.plate(i, loaded.has(i)));
-    if (t) { panel.classList.toggle('slim', !!t.slim); title.textContent = t.title; pbody.innerHTML = ''; pbody.scrollTop = 0; t.open(); title.focus({ preventScroll: true }); }
-    else { pbody.innerHTML = ''; if (room && cur && from) from.focus({ preventScroll: true }); }
-    cur = t ? k : null;
+    let k = location.hash.slice(1); if (!R && !k) k = 'fast'; if (k !== 'fast' && !things[k] && !(k in places)) k = '';
+    const t = things[k], open3d = k !== 'fast', was = view; moved = performance.now();
+    if (k in places) base = k; else if (t && base === '') base = 'desk';
+    view = !open3d ? view : !t ? places[k] : t.at === 'room' || (t.at === 'both' && base === 'room') ? k : 'desk';
+    fast.hidden = open3d; if (R) R.pause(!open3d);
+    const place = !open3d ? 'fast' : view === 'hero' || view === 'desk' ? view : view === 'home' ? 'room' : 'object'; body.dataset.place = place;
+    $('header').inert = $('#scene').inert = !open3d; $('#hello').inert = place !== 'hero'; dock.inert = place !== 'desk'; spots.inert = place !== 'room';
+    viewBtn.textContent = base === 'room' ? 'Back to the computer' : 'Look around the room';
+    if (open3d) $('nav').prepend(M.pill); else { body.append(M.pill); fast.scrollTop = 0; fast.querySelector('h1').focus({ preventScroll: true }); }
+    if ((cur === 'drive' || cur === 'garage') && window.Drive) window.Drive.close();
+    body.classList.toggle('in', !!t); panel.hidden = !t; if (R && open3d) R.focus(view);
+    if (t) {
+      panel.className = (t.slim ? 'slim' : '') + (view === 'desk' ? ' win' : '') + (t.wide ? ' big' : ''); move(0, 0); title.textContent = t.title; pbody.innerHTML = ''; pbody.scrollTop = 0; form(k); t.open(); title.focus({ preventScroll: true });
+      const tw = $('#dock [data-app="' + k + '"]'); if (view === 'desk' && tw && !calm && panel.animate) { const a = tw.getBoundingClientRect(), b = panel.getBoundingClientRect(); panel.animate([{ opacity: 0, transform: `translate(${a.x + a.width / 2 - b.x - b.width / 2}px,${a.y - b.y - b.height / 2}px) scale(.12)` }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.2,.9,.25,1)' }); }
+    } else { pbody.innerHTML = ''; form('name'); if (open3d) (cur && from && from.isConnected && !from.closest('[inert]') ? from : place === 'desk' ? dock : place === 'hero' && was !== 'hero' ? $('#enter') : body).focus({ preventScroll: true }); }
+    dock.querySelectorAll('button').forEach(b => b.classList.toggle('open', b.dataset.app === k)); cur = t ? k : null; room();
   }
   addEventListener('hashchange', route);
-  addEventListener('keydown', e => { if (e.key === 'Escape' && (cur || !fast.hidden)) go(base); });
-  $('#close').onclick = () => go(base); $('#home').onclick = () => { go(''); if (window.Story) window.Story.to(0); };
-  if (window.Story) window.Story.wire((k, el) => { from = el; go(k); }, (i, el) => { from = el; want = i; go('work'); });
+  addEventListener('keydown', e => { if (e.key !== 'Escape' || document.fullscreenElement) return; if (cur === 'drive') go('garage'); else if (cur || !fast.hidden) go(base); else if (base) go(''); });
+  // scrolling moves in and out of the screen, one step at a time
+  addEventListener('wheel', e => { if (e.ctrlKey || cur || !fast.hidden || !R || performance.now() - moved < 1100 || Math.abs(e.deltaY) < 8) return; if (view === 'hero' && e.deltaY > 0) go('desk'); else if (view === 'desk' && e.deltaY < 0) go(''); }, { passive: true });
+  $('#close').onclick = () => go(cur === 'drive' ? 'garage' : base); $('#home').onclick = () => go('');
+  $('#enter').onclick = () => go('desk'); $('#look').onclick = () => go('room'); viewBtn.onclick = () => go(base === 'room' ? 'desk' : 'room');
   M.name.onclick = e => { from = e.currentTarget; if (cur === 'music') M.start(); else if (fast.hidden) go('music'); else M.toggle(); };
-  $('#contactBtn').onclick = e => { from = e.currentTarget; go('contact'); };
   $('#fastBtn').onclick = e => { from = e.currentTarget; go('fast'); };
 
-  if (R && R.lite) { const n = document.createElement('p'); n.id = 'lightnote'; n.textContent = 'Light version of the room, because ' + R.why + '. '; const b = document.createElement('button'); b.textContent = 'Try full 3D'; b.onclick = () => { try { sessionStorage.removeItem('light'); } catch (e) {} location.reload(); }; n.append(b); $('header').after(n); }
+  /* ---------- dock ---------- */
+  const apps = ['work', 'about', 'skills', 'music', 'away', 'garage', 'contact'];
+  dock.innerHTML = apps.map(k => `<button data-app="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${things[k].icon}</svg><span>${things[k].label}</span></button>`).join('');
+  dock.querySelectorAll('button').forEach(b => {
+    const k = b.dataset.app; b.onclick = () => { from = b; go(cur === k ? base : k); };
+    b.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse' && R && !cur) R.shape(k); }); b.addEventListener('focus', () => { if (R && !cur && b.matches(':focus-visible')) R.shape(k); });
+  });
+  dock.addEventListener('focusout', () => { if (R && !cur) R.shape(formed); });
+  // icons grow towards the cursor
+  dock.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || calm) return; dock.querySelectorAll('button').forEach(b => { const d = (e.clientX - (b.offsetLeft + dock.offsetLeft + b.offsetWidth / 2)) / 90; b.style.setProperty('--s', (1 + 0.38 * Math.exp(-d * d)).toFixed(3)); }); });
+  dock.addEventListener('pointerleave', () => { dock.querySelectorAll('button').forEach(b => b.style.removeProperty('--s')); if (R) R.shape(formed); });
+
+  if (R && R.lite) { const n = document.createElement('p'); n.id = 'lightnote'; n.textContent = 'Light version, because ' + R.why + '. '; const b = document.createElement('button'); b.textContent = 'Try full 3D'; b.onclick = () => { try { sessionStorage.removeItem('light'); } catch (e) {} location.reload(); }; n.append(b); $('header').after(n); }
   if (R) {
-    const btn = {};
-    for (const k in R.anchors) { const b = document.createElement('button'); b.innerHTML = `<i></i><span>${things[k].label}</span>`; b.onclick = () => { from = b; go(k); }; spots.append(b); btn[k] = b; }
-    R.onPick(k => { if (k === 'lamp') return R.lamp(); if (cur === k) return; from = btn[k]; go(k); });
-    R.onHover(k => { for (const n in btn) btn[n].classList.toggle('on', n === k); });
-    body.classList.add('boot');
+    const btn = {}, open = k => k === 'work' ? go('desk') : go(k);
+    for (const k in R.anchors) { const b = document.createElement('button'); b.innerHTML = `<i></i><span>${k === 'work' ? 'Computer' : things[k].label}</span>`; b.onclick = () => { from = b; open(k); }; spots.append(b); btn[k] = b; }
+    R.onPick(k => { if (k === 'lamp') return R.lamp(); if (cur === k) return; from = btn[k]; open(k); });
+    R.onHover(k => { for (const n in btn) btn[n].classList.toggle('on', n === k); }); if (R.onSpin) R.onSpin(d => window.Drive.nudge(d));
+    body.classList.add('boot'); let up = false;
     R.onFrame(() => {
-      if (R.ready()) body.classList.remove('boot'); if (!body.classList.contains('up')) requestAnimationFrame(() => body.classList.add('up'));
-      if (window.Drive) window.Drive.tick();
-      if (window.Story) window.Story.tick();
-      if (cur || body.classList.contains('story')) return;
+      if (!up) { up = true; requestAnimationFrame(() => body.classList.add('up')); } if (R.ready()) body.classList.remove('boot');
+      if (window.Drive) window.Drive.tick(); if (view !== 'home') return;
       for (const k in btn) { const p = R.project(k), w = btn[k].offsetWidth; btn[k].style.transform = `translate(${Math.max(4, Math.min(p.W - w - 8, p.x - 22)).toFixed(1)}px,${(p.y - 22).toFixed(1)}px)`; }
     });
-    const begin = () => { route(); R.start(); };
+    const begin = () => { setWall(0); route(); R.start(); };
     // canvas text needs the web fonts first, but never wait long for them
     Promise.race([Promise.all(['900 40px "Darker Grotesque"', '800 40px "Darker Grotesque"', '600 40px Figtree', '700 40px Figtree'].map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 2500))]).then(() => R.repaint()).catch(() => {}).then(begin);
-  } else route();
+  } else { body.classList.add('up'); route(); }
 })();

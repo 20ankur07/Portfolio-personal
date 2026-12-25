@@ -3,7 +3,7 @@ window.CONTENT = {
   name: 'Ankur Giri',
   role: 'Associate product manager',
   tagline: 'I find where a process breaks, then ship the fix.',
-  intro: 'I ship fintech product journeys, dig through the data behind them, and automate the slow parts of the job. This is my room. Click anything that glows.',
+  intro: 'I ship fintech product journeys, dig through the data behind them, and automate the slow parts of the job.',
   email: 'ankurgiri76555@gmail.com',
   linkedin: 'https://linkedin.com/in/ankur-giri',
   github: 'https://github.com/20ankur07',
@@ -30,14 +30,7 @@ window.CONTENT = {
   /* The whole playlist: the src="..." address from Apple Music > Share > Copy Embed Code */
   appleMusicEmbed: 'https://embed.music.apple.com/in/playlist/favourite-songs/pl.u-9DU1vZ17Ke',
 
-  /* Clicking a film plays its card on the cinema screen. Lines are my own, not quotes. */
-  films: [
-    { name: 'Good Will Hunting', bg: '#1d3a2f', fg: '#f3f1e4', line: 'Some problems wait on the board for someone to pick up the chalk' },
-    { name: 'The Pursuit of Happyness', bg: '#efc14a', fg: '#1c1512', line: 'Keep showing up. Then show up again.' },
-    { name: 'Marvel movies', bg: '#a92f2f', fg: '#fff3d6', line: 'Ankur Giri will return in your next sprint' }
-  ],
-
-  /* big + label are drawn on the 3D monitor when a case is open */
+  /* big is also spelled out by the particles on the wallpaper when a project is open */
   cases: [
     {
       id: 'pitchdeck', group: 'AI automation tools', demo: 'deck', title: 'Pitch deck evaluation',
@@ -98,40 +91,6 @@ window.CONTENT = {
     { name: 'Working with teams', kg: 10, color: '#8d6bb8', proof: 'Coordinates Engineering, Design and Operations. Jira, Confluence, Figma and Salesforce.' }
   ],
 
-  /* Ship or cut: ship = the right answer, why = shown after the visitor picks */
-  board: [
-    { card: 'Replace the Google Form for investor commitments with a native in-app journey', ship: true, why: 'Shipped. 83% of commitments now come through the app.' },
-    { card: 'Give the Leaderboard a bigger slot on the home screen', ship: false, why: 'Cut for now. It had zero tracked activity after April 2025, so check the tracking and the demand first.' },
-    { card: 'Nudge members who open the referral journey and stop', ship: true, why: 'Shipped. The funnel showed an 87% drop-off, and the referral work brought in 421 prospects.' },
-    { card: 'Send every pitch deck straight to the review team, complete or not', ship: false, why: 'Cut. My screening tool checks each deck on 7 parameters first and emails the founder about anything missing.' },
-    { card: 'Suggest similar startups while someone is browsing', ship: true, why: 'Ship. Journeys with 5+ startups viewed converted at 3x the rate of single-view ones. That is a correlation, so I would test it.' }
-  ],
-
-  /* Prepared answers. words = what triggers each one */
-  answers: [
-    { q: 'Why product management?', words: 'why product pm career switch engineer motivation', a: 'I like finding the problem more than I like any one tool for solving it. I studied computer science, so I can build. Product lets me decide what is worth building, then help get it out of the door.' },
-    { q: 'What is your biggest result?', words: 'biggest best result impact achievement proud metric number', a: 'Moving investor commitments out of Google Forms and into the app. It has handled INR 15.5+ Cr across 548 transactions, and 83% of commitments now come through it.' },
-    { q: 'What have you built with AI?', words: 'ai llm built copilot tool automation pitch deck audit claude model', a: 'Two Claude-powered workflows for my team, each following a rulebook I wrote. One screens pitch decks on 7 parameters, four times a day, and emails founders about anything missing. The other compares signed contribution agreements with Salesforce: 2,600+ audited so far, 4,200+ mismatched fields found.' },
-    { q: 'How technical are you?', words: 'technical code coding engineer developer sql python stack skills', a: 'B.Tech in Computer Science, 8.71 CGPA. I write SQL and Python for analysis, and I have worked in React as a developer intern, where I cut page load time by 20%.' },
-    { q: 'What roles are you looking for?', words: 'role roles job hire hiring looking open available apm position', a: 'AI product manager, technical product manager and associate product manager roles.' },
-    { q: 'What do you do outside work?', words: 'outside hobby hobbies gym workout movie movies film music fun free time car cars drive driving porsche 911 travel travelling mountain mountains trek', a: 'I like travelling and the mountains, I love cars (the dream is a Porsche 911 Turbo S), I work out, I keep music on and I watch films: Good Will Hunting, The Pursuit of Happyness and anything Marvel. Most of that is somewhere in this room.' },
-    { q: 'How do I reach you?', words: 'contact email reach call linkedin talk hello hi message', a: 'Email ankurgiri76555@gmail.com or find me on LinkedIn. Both are under Contact at the top.' }
-  ],
-
-  /* Captions for the scroll film. big + label also appear on the 3D monitor. */
-  film: {
-    work: [
-      { big: '87%', label: 'drop-off in the referral funnel', text: 'Members opened the referral journey and stopped. SQL showed me an 87% drop-off.' },
-      { big: '421', label: 'referral prospects generated', text: 'Nudges and a membership-extension referral journey brought in 421 prospects, and 18% went on to pay.' },
-      { big: '83%', label: 'of commitments now come through the app', text: 'Investor commitments lived in Google Forms. Now 83% of them come through the app.' }
-    ],
-    ai: [
-      'Signed agreements and addendums sat in Dropbox, spread across three funds.',
-      'I connected Claude to Dropbox and Salesforce, and wrote the rulebook for what counts as a match.',
-      '4,200+ mismatched fields found across 2,600+ agreements so far. The team is now correcting them.'
-    ]
-  },
-
   /* Put new pictures in the photos folder and list them here */
   travel: {
     title: 'Out of office',
@@ -151,7 +110,9 @@ window.CONTENT = {
     { when: 'Now', title: 'AI workflows', text: '2,600+ agreements audited and pitch decks screened four times a day.' }
   ],
 
-  about: {    text: 'Computer science engineer turned product manager. I joined Inflection Point Ventures as a product intern in January 2026 and earned a full-time offer within six months.',
+  about: {
+    offTheClock: 'I travel, head for the mountains when I can, work out and keep music on. The dream car is a Porsche 911 Turbo S. Films I go back to: Good Will Hunting, The Pursuit of Happyness and anything Marvel.',
+    text: 'Computer science engineer turned product manager. I joined Inflection Point Ventures as a product intern in January 2026 and earned a full-time offer within six months.',
     items: [
       ['Associate Product Manager', 'Inflection Point Ventures, Gurugram. Jan 2026 to present, starting as an intern. Also built the Accreditation Consent journey across app and web, capturing 313 member consents.'],
       ['Software Developer Intern', 'Clumoss, remote. May to Jun 2024. Refactored a legacy React codebase: 10% fewer runtime errors, 20% faster page loads.'],

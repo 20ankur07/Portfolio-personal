@@ -37,26 +37,22 @@ window.Room = window.Room || (function () {
 
   /* ---------- window, desk, monitor ---------- */
   const sky = '<svg viewBox="0 0 160 95" preserveAspectRatio="none"><path fill="#7d95ba" d="M0 60L22 34 36 46 58 20 80 44 98 28 122 50 140 36 160 52V95H0Z"/><path fill="#f4f8ff" d="M22 34L29 40 24 43 20 40 15 42ZM58 20L68 31 61 34 56 30 48 32ZM98 28L108 37 100 38 92 36ZM140 36L146 41 139 43 134 41Z"/><path fill="#2a4266" d="M0 74L30 52 54 70 86 50 118 72 142 58 160 68V95H0Z"/><path fill="#12233c" d="M0 84L40 72 80 86 120 74 160 82V95H0Z"/><path stroke="#ffe2a6" stroke-width="1.4" stroke-dasharray=".1 5" stroke-linecap="round" d="M44 84H112M52 89H122"/></svg>';
-  el(group('away', 0, 0, 0), 3.2, 1.9, at(-4.95, 3.55, 0.4) + ' rotateY(90deg)', '', '<div class="sky"><i></i>' + sky + '</div>');
+  el(group('away', 0, 0, 0), 4.6, 1.9, at(1.95, 3.2, -3.93), '', '<div class="sky"><i></i>' + sky + '</div>');
   const desk = group('work', -4.2, 0, 0.4);
   for (const z of [-1.5, 1.5]) for (const x of [-0.5, 0.5]) box(desk, x, 0, z, 0.07, 1.1, 0.07, dark);
   box(desk, 0, 1.1, 0, 1.3, 0.09, 3.3, wood); box(desk, -0.3, 1.18, 0, 0.35, 0.04, 0.6, dark); box(desk, -0.34, 1.2, 0, 0.08, 0.3, 0.12, dark);
-  box(desk, -0.36, 1.4, 0, 0.1, 1.16, 2, dark);
-  const mon = el(desk, 1.9, 1.06, at(-0.29, 1.98, 0) + ' rotateY(90deg)', '', ''); mon.className = 'mon';
+  box(desk, -0.34, 1.35, 0, 0.06, 1.34, 2.36, dark);
+  const mon = el(desk, 2.3, 1.294, at(-0.29, 2.02, 0) + ' rotateY(90deg)', '', window.ridgeArt() + '<b>' + C.name + '</b>'); mon.className = 'mon';
+  // the full-page desktop, shown once the camera reaches the screen
+  const flat = document.createElement('div'); flat.className = 'flat'; flat.innerHTML = window.ridgeArt() + '<canvas aria-hidden="true"></canvas>'; const swarm = window.flatSwarm(flat.querySelector('canvas')); let kind = 'name', stage = [0.5, 0.44, 1, 1];
+  function arrange() { const W = document.documentElement.clientWidth, H = document.documentElement.clientHeight, PW = 2.3, PH = PW * 9 / 16, u = Math.max(W / PW, H / PH), vw = W / u, vh = H / u, fw = stage[2] * vw, fh = stage[3] * vh, nm = kind === 'name', tall = nm && fw / fh < 1.1; swarm.shape(kind, tall); swarm.place((stage[0] - 0.5) * vw, (0.5 - stage[1]) * vh, Math.min(1, fw * 0.92 / (PW * (tall ? 0.62 : nm ? 0.84 : 0.8)), fh * 0.9 / (PH * 0.72))); }
   box(desk, 0.25, 1.2, 0.05, 0.36, 0.05, 1.05, cream); box(desk, 0.3, 1.2, 1, 0.16, 0.18, 0.16, coral); box(desk, -0.05, 1.2, 1.35, 0.3, 0.16, 0.42, '#3f7fd0');
-  const chair = group('work', -2.7, 0, 1.6); box(chair, 0, 0.05, 0, 0.12, 0.6, 0.12, dark); box(chair, 0, 0.62, 0, 0.75, 0.13, 0.75, coral); box(chair, 0.32, 0.75, 0, 0.1, 0.8, 0.7, coral);
+  const chair = group('chair', -2.95, 0, -1.75); box(chair, 0, 0.05, 0, 0.12, 0.6, 0.12, dark); box(chair, 0, 0.62, 0, 0.75, 0.13, 0.75, coral); box(chair, 0.32, 0.75, 0, 0.1, 0.8, 0.7, coral);
 
-  /* ---------- whiteboard, books ---------- */
-  const board = group('board', -2.95, 2.65, -3.9);
-  el(board, 2.7, 1.8, at(0, 0, 0), '', '<div class="wb"><b>Ship</b><b>Cut</b><i></i><i></i><i></i><i></i></div>');
+  /* ---------- books ---------- */
   const shelf = group(null, -3, 0, -3.6); box(shelf, 0, 0.1, 0, 2.5, 1.05, 0.6, wood);
   el(shelf, 2.3, 0.85, at(0, 0.62, 0.31), 'background:repeating-linear-gradient(90deg,#d9584a 0 7px,#efc14a 7px 12px,#3f7fd0 12px 20px,#efe5d2 20px 25px,#4fa36c 25px 33px,#8d6bb8 33px 39px);border-top:8px solid #2c170b');
 
-  /* ---------- cinema ---------- */
-  const cinema = group('trailer', 1.95, 3.05, -3.9);
-  const film = el(cinema, 4, 2.3, at(0, 0, 0.02), ''); film.className = 'film';
-  for (const s of [-1, 1]) el(cinema, 0.62, 2.75, at(s * 2.12, -0.05, 0.16), 'background:repeating-linear-gradient(90deg,#c43631 0 5px,#7f1f1f 9px 12px)');
-  const mq = el(cinema, 4.7, 0.52, at(0, 1.5, 0.26), '', `Now showing: ${C.name}`); mq.className = 'mq';
 
   /* ---------- console ---------- */
   const cons = group(null, 1.95, 0, -3.45); box(cons, 0, 0.23, 0, 4.3, 0.78, 0.8, '#9c5a32');
@@ -65,21 +61,14 @@ window.Room = window.Room || (function () {
   const rec = disc(deck, -0.15, 0.2, 0, 0.32, ''); rec.className = 'rec'; rec.innerHTML = '<i></i>';
   el(deck, 0.05, 0.46, at(0.36, 0.23, 0) + ' rotateX(90deg) rotateZ(14deg)', 'background:#c9cfd2');
   const spk = group('music', 2.1, 1.01, -3.4); box(spk, 0, 0, 0, 0.5, 0.78, 0.46, dark); el(spk, 0.34, 0.34, at(0, 0.26, 0.24), `border:3px solid ${brass};border-radius:50%`); el(spk, 0.18, 0.18, at(0, 0.58, 0.24), `border:3px solid ${brass};border-radius:50%`);
-  const cup = group('about', 3.3, 1.01, -3.4); box(cup, 0, 0, 0, 0.34, 0.16, 0.34, dark); sprite(cup, 0, 0.5, 0, 0.62, 0.68, '', '<div class="cup"></div>');
+  const cup = group(null, 3.3, 1.01, -3.4); box(cup, 0, 0, 0, 0.34, 0.16, 0.34, dark); sprite(cup, 0, 0.5, 0, 0.62, 0.68, '', '<div class="cup"></div>');
   const lamp = group('lamp', 4.35, 0, -2.2); disc(lamp, 0, 0.04, 0, 0.27, `background:${brass}`); box(lamp, 0, 0, 0, 0.05, 2.4, 0.05, brass); sprite(lamp, 0, 2.6, 0, 0.9, 0.55, '', '<div class="shade"></div>');
   const plant = group(null, -4.2, 0, 3.05); box(plant, 0, 0, 0, 0.55, 0.55, 0.55, cream);
   for (let i = 0; i < 9; i++) sprite(plant, 0, 1.05, 0, 0.24, 1.05, `background:linear-gradient(${['#57a86b', '#3f8f5c'][i % 2]},#1f5a3c);border-radius:100% 100% 40% 40%;transform-origin:50% 100%;rotate:${(i - 4) * 19}deg`);
 
-  /* ---------- table and orb ---------- */
-  const orb = group('orb', -0.5, 0, 0.7);
-  for (const [x, z] of [[-0.5, 0.3], [0.5, 0.3], [0, -0.55]]) box(orb, x, 0, z, 0.06, 0.55, 0.06, dark);
-  disc(orb, 0, 0.53, 0, 0.85, 'background:#5a3018'); disc(orb, 0, 0.6, 0, 0.85, 'background:#a4602f');
-  sprite(orb, 0.5, 0.78, 0.3, 0.3, 0.42, '', '<div class="pop"></div>');
-  const orbBox = orb; sprite(orb, 0, 1.45, 0, 3, 1, '', '<div class="num">4,200+</div>'); sprite(orb, 0, 1.4, 0, 3.4, 1.7, '', '<div class="papers">' + '<i></i>'.repeat(18) + '</div>');
-  const ball = sprite(orb, 0, 1.4, 0, 1, 1, '', '<div class="ball"><i></i><i></i><i></i></div>');
 
   /* ---------- toy car ---------- */
-  const car = group('drive', 0, 0, 0), flag = group(null, 0, 0, 0); flag.style.display = 'none'; flag.style.pointerEvents = 'none';
+  const car = group('garage', 0, 0, 0), flag = group(null, 0, 0, 0); flag.style.display = 'none'; flag.style.pointerEvents = 'none';
   const solid = (y, z, w, h, d, c, r = 3) => { const m = at(0, y + h / 2, z), q = `border-radius:${r}px;`; for (const [deg, len, off, a] of [[0, w, d, -0.12], [90, d, w, -0.3], [180, w, d, -0.35], [270, d, w, -0.2]]) el(car, len, h, `${m} rotateY(${deg}deg) translateZ(${off * U / 2}px)`, shade(c, a) + q); el(car, w, d, `${m} rotateX(90deg) translateZ(${h * U / 2}px)`, shade(c, 0.12) + q); };
   disc(car, 0, 0.045, 0, 0.5, 'background:radial-gradient(closest-side,rgba(0,0,0,.6),transparent)');
   el(car, 0.9, 1.2, `${at(0, 0.05, 1.05)} rotateX(90deg)`, 'background:linear-gradient(0deg,transparent,rgba(255,226,160,.5));clip-path:polygon(30% 0,70% 0,100% 100%,0 100%);scale:1 -1');
@@ -108,65 +97,50 @@ window.Room = window.Room || (function () {
   function setPlate(q) { for (const o of q.pair) o.g.style.transform = q.on ? `${at(o.side * (1.1 + q.slot * 0.1), 0.98 + up, -0.25)} rotateX(0deg) rotateY(90deg)` : `${at(o.side * 0.95, 0.12 + (C.skills.length - 1 - o.i) * 0.1, 0.95)} rotateX(90deg) rotateY(0deg)`; }
   let up = 0; plates.forEach(setPlate);
 
-  /* ---------- monitor and film ---------- */
-  const text = (e, big, small) => { e.innerHTML = '<div class="in"><strong></strong><span></span></div>'; e.querySelector('strong').textContent = big; e.querySelector('span').textContent = small || ''; };
-  const monitor = c => c ? text(mon, c.big, c.label) : (mon.innerHTML = '<div class="in"><em>Work I have shipped</em><u style="--w:83%;--c:#ff7a66">83%</u><u style="--w:100%;--c:#ffd98a">2,600+</u><u style="--w:100%;--c:#5fc3c9">900+</u></div>');
-  monitor(null);
-  const reel = [['#14262b', '#f4efe6', 'In a world run on Google Forms'], ['#efc14a', '#1c1512', 'one engineer became a product manager'], ['#d9584a', '#fff3d6', '548', 'transactions through the app'], ['#1f5c66', '#fff3d6', '900+', 'test scenarios. No stunt doubles.'], ['#f4efe6', '#14262b', '390K+', 'app events. One SQL editor.'], ['#14262b', '#ffd98a', '4,200+', 'CRM mismatches. Nowhere left to hide.'], ['#a92f2f', '#fff3d6', C.name, 'Now casting: AI, technical and associate PM roles']];
-  let shot = 0, timer;
-  function show(r) { film.style.background = r[0]; film.style.color = r[1]; film.classList.toggle('long', r[2].length > 16); text(film, r[2], r[3]); }
-  function roll(i) { clearTimeout(timer); shot = i % reel.length; show(reel[calm ? reel.length - 1 : shot]); if (!calm) timer = setTimeout(() => roll(shot + 1), 3200); }
 
   /* ---------- camera ---------- */
-  const slim = f => f === 'trailer' || f === 'drive';
-  const views = { away: [-90, -2, [-4.9, 3.5, 0.4], 3.4], garage: [-17, -13, [-2.6, 0.17, -0.8], 7.5], opening: [-9, -5, [0, 2.0, -1], 1.45], drive: [0, -46, [0, 0, 0.1], 1.05], home: [-37, -20, [-0.2, 2.0, -0.3], 1], work: [-90, -4, [-4.5, 1.9, 0.4], 3.6], trailer: [0, -2, [1.95, 3.1, -3.9], 2.6], skills: [-22, -22, [2.95, 0.8, 1.5], 2.7], music: [-20, -30, [0.95, 1.2, -3.4], 4.6], orb: [-30, -12, [-0.5, 1.15, 0.7], 3.6], board: [0, -2, [-2.95, 2.6, -3.9], 3.6], about: [-24, -12, [3.3, 1.4, -3.4], 5] };
-  const anchorAt = { drive: [0, 0.55, 0], away: [-4.9, 4.2, 0.4], work: [-4.3, 2.65, 0.4], trailer: [2.3, 3.4, -3.8], skills: [2.95, 1.35, 1.5], music: [0.6, 1.4, -3.4], orb: [-0.5, 2.05, 0.7], board: [-2.95, 3, -3.9], about: innerWidth < 760 ? [3.3, 0.5, -3] : [3.3, 1.9, -3.4] }, marks = {};
+  const slim = f => f === 'garage' || f === 'drive';
+  const views = { hero: [-82, -4, [-4.46, 1.95, 0.4], 4.4], desk: [-90, 0, [-4.46, 2.02, 0.4], 9], away: [0, -2, [1.95, 3.15, -3.9], 2.3], garage: [-46, -14, [-0.5, 0.17, 0.7], 8.5], drive: [0, -46, [0, 0, 0.1], 1.05], home: [-37, -20, [-0.2, 2.0, -0.3], 1], skills: [-22, -22, [2.95, 0.8, 1.5], 2.7], music: [-20, -30, [0.95, 1.2, -3.4], 4.6] };
+  const anchorAt = { work: [-4.3, 2.85, 0.4], garage: [-0.5, 0.6, 0.7], skills: [2.95, 1.35, 1.5], music: [0.6, 1.4, -3.4], away: [2.4, 3.6, -3.8] }, marks = {};
   for (const k in anchorAt) marks[k] = el(world, 0, 0, at(...anchorAt[k]), 'pointer-events:none');
-  let focus = null, dyaw = 0, dpitch = 0, mx = 0, my = 0, ready = calm, paused = false, down = null, moved = false, onPick = () => {}, onHover = () => {}, onFrame = () => {}, hov = null;
-  let trip = null; const fitFor = (k, W, H, sm) => k === 'home' ? Math.max(Math.min(W * 0.82 / 650, H * 0.8 / 430), 0.62) : Math.min((slim(k) || sm || k === 'opening' ? W : W * 0.6) / 700, H / 640);
-  function ride() {
-    const W = document.documentElement.clientWidth, H = document.documentElement.clientHeight, sm = W <= 760, a = views[trip.a], b = views[trip.b], t = trip.t, m = (p, q) => p + (q - p) * t;
-    const y = m(a[0], b[0]) + mx * 4, p = m(a[1], b[1]) - my * 2 - Math.sin(t * Math.PI) * 7, s = m(fitFor(trip.a, W, H, sm) * a[3], fitFor(trip.b, W, H, sm) * b[3]) / Z, c = [0, 1, 2].map(i => m(a[2][i], b[2][i]) * U * Z);
-    world.style.setProperty('--by', -y + 'deg'); world.style.setProperty('--bx', -p + 'deg');
-    cam.style.transform = `translate3d(${W / 2 - trip.ox}px,${H / 2 - trip.oy}px,0) rotateZ(${Math.sin(t * Math.PI) * -2}deg) scale3d(${s},${s},${1 / Z}) rotateX(${p}deg) rotateY(${y}deg) translate3d(${-c[0]}px,${c[1]}px,${-c[2]}px)`;
-  }
+  let focus = 'hero', dyaw = 0, dpitch = 0, mx = 0, my = 0, ready = calm, paused = false, down = null, moved = false, onPick = () => {}, onHover = () => {}, onFrame = () => {}, onSpin = () => {}, hov = null;
   function place() {
-    if (trip && !focus) return ride();
-    const W = document.documentElement.clientWidth, H = document.documentElement.clientHeight, sm = W <= 760, v = views[focus || 'home'], side = focus && !slim(focus) && !sm;
-    const fit = focus ? Math.min((side ? W - Math.min(460, W * 0.42) - 40 : W) / 700, H / 640) * (sm ? 0.95 : 1) : Math.max(Math.min(W * 0.82 / 650, H * 0.8 / 430), 0.62);
-    const y = v[0] + (focus ? mx * 3 : dyaw + mx * 4), p = v[1] + (focus ? -my * 2 : dpitch - my * 2);
-    const cx = W / 2 - (side ? Math.min(460, W * 0.42) / 2 : !focus && W > 1000 ? -W * 0.045 : 0), cy = H / 2 - (focus && sm ? H * (slim(focus) ? 0.15 : 0.25) : focus === 'drive' ? 130 : focus === 'trailer' ? 60 : !focus && sm ? 50 : 0);
+    const W = document.documentElement.clientWidth, H = document.documentElement.clientHeight, sm = W <= 760, home = focus === 'home', hero = focus === 'hero', desk = focus === 'desk', v = views[focus], side = !home && !hero && !desk && !slim(focus) && !sm;
+    const fit = home ? Math.max(Math.min(W * 0.82 / 650, H * 0.8 / 430), 0.62) : hero ? Math.min(W * (sm ? 0.86 : 0.5) / 115, H * 0.6 / 65) / v[3] : desk ? Math.max(W / 115, H / 65) / v[3] : Math.min((side ? W - Math.min(460, W * 0.42) - 40 : W) / 700, H / 640) * (sm ? 0.95 : 1);
+    const y = v[0] + (desk ? 0 : home ? dyaw + mx * 4 : mx * 3), p = v[1] + (desk ? 0 : home ? dpitch - my * 2 : -my * 2);
+    const cx = W / 2 + (side ? -Math.min(460, W * 0.42) / 2 : hero && !sm ? W * 0.15 : 0), cy = H / 2 - (home || desk ? 0 : sm ? H * (slim(focus) ? 0.15 : hero ? 0.17 : 0.25) : focus === 'drive' ? 130 : focus === 'garage' ? 60 : 0);
     world.style.setProperty('--by', -y + 'deg'); world.style.setProperty('--bx', -p + 'deg');
     cam.style.transform = `translate3d(${cx}px,${cy}px,0) scale3d(${fit * v[3] / Z},${fit * v[3] / Z},${1 / Z}) rotateX(${p}deg) rotateY(${y}deg) translate3d(${-v[2][0] * U * Z}px,${v[2][1] * U * Z}px,${-v[2][2] * U * Z}px)`;
   }
   addEventListener('resize', place);
   const keyOf = e => { const t = e.target.closest && e.target.closest('[data-key]'); return t ? t.dataset.key : null; };
-  root.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY, a: dyaw, b: dpitch }; moved = false; });
+  root.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY, last: e.clientX, a: dyaw, b: dpitch }; moved = false; });
   addEventListener('pointermove', e => {
     if (e.pointerType === 'mouse') { mx = e.clientX / innerWidth * 2 - 1; my = e.clientY / innerHeight * 2 - 1; }
-    if (down) { const dx = e.clientX - down.x, dy = e.clientY - down.y; if (Math.hypot(dx, dy) > 7) moved = true; if (moved && !focus) { root.classList.add('drag'); dyaw = Math.max(-42, Math.min(32, down.a + dx / innerWidth * 100)); dpitch = Math.max(-22, Math.min(14, down.b - dy / innerHeight * 60)); } }
-    else if (!focus) { const k = keyOf(e); if (k !== hov) { hov = k; root.classList.toggle('hot', !!k); onHover(k); } }
+    if (down) { const dx = e.clientX - down.x, dy = e.clientY - down.y; if (Math.hypot(dx, dy) > 7) moved = true; if (moved && focus === 'garage') { onSpin((e.clientX - down.last) / innerWidth * 5); } down.last = e.clientX; if (moved && focus === 'home') { root.classList.add('drag'); dyaw = Math.max(-42, Math.min(32, down.a + dx / innerWidth * 100)); dpitch = Math.max(-22, Math.min(14, down.b - dy / innerHeight * 60)); } }
+    else if (focus === 'home' || focus === 'hero') { let k = keyOf(e); if (focus === 'hero' && k !== 'work') k = null; if (k !== hov) { hov = k; root.classList.toggle('hot', !!k); onHover(k); } }
     place();
   });
   addEventListener('pointerup', () => { down = null; root.classList.remove('drag'); });
   addEventListener('pointercancel', () => { down = null; root.classList.remove('drag'); });
-  root.addEventListener('click', e => { if (moved) return; const k = keyOf(e); if (k) onPick(k); });
-  function tick() { requestAnimationFrame(tick); if (!paused && !document.hidden) onFrame(); }
+  root.addEventListener('click', e => { if (moved || (focus !== 'home' && focus !== 'hero')) return; const k = keyOf(e); if (k && k !== 'chair' && (focus === 'home' || k === 'work')) onPick(k); });
+  function tick() { requestAnimationFrame(tick); if (paused || document.hidden) return; if (focus === 'desk') swarm.step(calm); onFrame(); }
+  addEventListener('resize', arrange); root.after(flat);
 
   return {
     lite: true, why, anchors: anchorAt,
-    start() { place(); roll(0); root.classList.add('go'); setTimeout(() => { ready = true; }, calm ? 0 : 900); tick(); },
-    focus(k) { focus = k; root.dataset.focus = k || ''; if (k === 'trailer') roll(0); if (k !== 'work') monitor(null); hov = null; root.classList.remove('hot'); place(); },
+    start() { place(); arrange(); root.classList.add('go'); setTimeout(() => { ready = true; }, calm ? 0 : 900); tick(); },
+    focus(k) { focus = k; root.dataset.focus = k; root.classList.toggle('dim', k === 'hero' || k === 'desk'); flat.classList.toggle('on', k === 'desk'); hov = null; root.classList.remove('hot'); place(); arrange(); },
+    onSpin(f) { onSpin = f; }, shape(k) { kind = k; arrange(); }, stage(x, y, w, h) { stage = [x, y, w, h]; arrange(); }, wallpaper() {},
     onPick(f) { onPick = f; }, onHover(f) { onHover = f; }, onFrame(f) { onFrame = f; }, repaint() {}, ready: () => ready,
-    replay() { roll(0); }, film(f) { clearTimeout(timer); show([f.bg, f.fg, f.line]); timer = setTimeout(() => roll(0), 6000); }, monitor,
+
     plate(i, on) { const q = plates[i]; if (!!q.on === !!on) return; if (on) { const used = plates.filter(p => p.on).map(p => p.slot); let s = 0; while (used.includes(s)) s++; q.slot = s; } q.on = on; setPlate(q); },
-    car(x, z, a) { car.style.transform = `${at(x, 0, z)} rotateY(${a}rad)`; marks.drive.style.transform = at(x, 0.55, z); },
+    car(x, z, a) { car.style.transform = `${at(x, 0, z)} rotateY(${a}rad)`; },
     stop(p) { flag.style.display = p ? '' : 'none'; if (p) flag.style.transform = at(p[0], 0, p[1]); },
-    travel(a, b, t, ox, oy) { root.classList.toggle('ride', a !== null); if (a === null) { trip = null; root.dataset.focus = focus || ''; place(); return; } if (trip && trip.a === a && trip.t === t && trip.ox === ox && trip.mx === mx && trip.my === my) return; trip = { a, b, t, ox, oy, mx, my }; const n = t < 0.5 ? a : b, d = n === 'home' || n === 'opening' ? '' : n; if (!focus && root.dataset.focus !== d) { root.dataset.focus = d; if (d === 'trailer') roll(0); } place(); },
-    morph(m) { orbBox.dataset.m = m < 0.6 ? 0 : m > 1.4 ? 2 : 1; },
+
     wing: setWing, colour(hex) { car.style.setProperty('--car', hex); },
     lift() { const go = u => { up = u; bar.style.transform = at(0, 0.98 + u, -0.25); plates.filter(q => q.on).forEach(setPlate); }; go(0.95); setTimeout(() => go(0), 1700); },
-    spin(on) { rec.classList.toggle('on', on); }, think() { ball.classList.remove('hm'); void ball.offsetWidth; ball.classList.add('hm'); }, lamp() { root.classList.toggle('off'); }, pause(p) { paused = p; },
+    spin(on) { rec.classList.toggle('on', on); }, lamp() { root.classList.toggle('off'); }, pause(p) { paused = p; },
     project(k) { const r = marks[k].getBoundingClientRect(); return { x: r.left, y: r.top, W: document.documentElement.clientWidth, H: innerHeight }; }, stats: () => ({ lite: true, why })
   };
 })();

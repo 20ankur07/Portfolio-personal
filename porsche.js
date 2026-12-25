@@ -92,7 +92,7 @@ window.buildCar = function (T, renderer, car) {
   }
   for (const sx of [-1, 1]) {
     const m = put(mesh(new T.SphereGeometry(0.1 * S, 24, 16), solid), sx * 0.93, 0.965, 1.83); m.scale.set(1, 0.68, 0.62); put(mesh(rbox(0.16, 0.025, 0.05, 0.01), dark), sx * 0.83, 0.92, 1.82);
-    for (const k of [0.42, 0.6]) { const p = put(mesh(new T.CylinderGeometry(0.052 * S, 0.052 * S, 0.1 * S, 24, 1, true).rotateX(Math.PI / 2), Object.assign(bright.clone(), { side: T.DoubleSide })), sx * k, 0.3, 4.5); p.scale.x = 1.35; }
+    for (const k of [0.42, 0.6]) { const p = put(mesh(new T.CylinderGeometry(0.052 * S, 0.052 * S, 0.1 * S, 32).rotateX(Math.PI / 2), bright), sx * k, 0.3, 4.5); p.scale.x = 1.35; const hole = put(mesh(new T.CylinderGeometry(0.042 * S, 0.042 * S, 0.102 * S, 32).rotateX(Math.PI / 2), new T.MeshBasicMaterial({ color: '#050607' })), sx * k, 0.3, 4.5); hole.scale.x = 1.35; }
   }
   const pc = document.createElement('canvas'); pc.width = 512; pc.height = 128; const p = pc.getContext('2d'); p.fillStyle = '#f4f4ee'; p.fillRect(0, 0, 512, 128); p.strokeStyle = p.fillStyle = '#111'; p.lineWidth = 8; p.strokeRect(6, 6, 500, 116); p.font = '800 92px "Arial Narrow",Arial,sans-serif'; p.textAlign = 'center'; p.fillText('ANKUR', 256, 97);
   const pt = new T.CanvasTexture(pc); pt.encoding = T.sRGBEncoding; pt.anisotropy = 8; const plate = put(mesh(new T.PlaneGeometry(0.5 * S, 0.12 * S), new T.MeshStandardMaterial({ map: pt, roughness: 0.6 })), 0, 0.46, 4.565); plate.rotation.y = Math.PI;

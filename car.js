@@ -1,17 +1,14 @@
-/* The toy car: cruises round the rug by itself, or gets driven through the career stops.
+/* The 911: turns on the rug like a showroom car, or gets driven through the career stops.
    Works with either room, which only has to draw it: Room.car(x, z, angle) and Room.stop(pos). */
 window.Drive = (function () {
   const R = window.Room, STOPS = window.CONTENT.stops, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (!R) return null;
   const at = [[-1.9, -2.2], [1.3, -2.1], [3.7, -0.4], [1.0, 3.2], [-1.9, 3.1]];
   // things to bump into: circles [x, z, radius] and boxes [x1, x2, z1, z2]
-  const circles = [[-0.5, 0.7, 0.95], [-2.75, 1.55, 0.6], [2.0, 2.7, 0.62], [3.9, 2.7, 0.62], [2.2, 1.5, 0.4], [3.7, 1.5, 0.4], [4.35, -2.2, 0.42], [-4.2, 3.05, 0.6]];
+  const circles = [[-2.95, -1.75, 0.5], [2.0, 2.7, 0.62], [3.9, 2.7, 0.62], [2.2, 1.5, 0.4], [3.7, 1.5, 0.4], [4.35, -2.2, 0.42], [-4.2, 3.05, 0.6]];
   const boxes = [[-5, -3.3, -1.5, 2.3], [-4.5, -1.5, -4, -3.05], [-0.5, 4.4, -4, -2.8]];
-  const car = { x: -0.5, z: -0.8, a: Math.PI / 2, v: 0 }, keys = new Set();
-  let driving = false, next = 0, began = 0, last = performance.now(), lap = Math.PI, ui = null, ctx = null, scrub = null, shown = -2, park = null;
-  // the filmed route: curve points, with the stops at 1, 2, 3, 5 and 6
-  const route = [[-2.6, -0.8], at[0], at[1], at[2], [1.15, 1.1], at[3], at[4]], stopAt = [1, 2, 3, 5, 6];
-  function along(q) { const n = route.length - 1, f = Math.max(0, Math.min(0.9999, q)) * n, i = f | 0, t = f - i, p = k => route[Math.max(0, Math.min(n, k))], c = j => { const a = p(i - 1)[j], b = p(i)[j], d = p(i + 1)[j], e = p(i + 2)[j]; return 0.5 * (2 * b + (d - a) * t + (2 * a - 5 * b + 4 * d - e) * t * t + (3 * b - a - 3 * d + e) * t * t * t); }; return [c(0), c(1)]; }
+  const car = { x: -0.5, z: 0.7, a: 0.95, v: 0 }, keys = new Set();
+  let driving = false, next = 0, began = 0, last = performance.now(), ui = null, ctx = null, push = 0;
 
   const blocked = (x, z) => Math.abs(x) > 4.7 || z > 3.7 || z < -3.7 || circles.some(c => Math.hypot(x - c[0], z - c[1]) < c[2] + 0.18) || boxes.some(b => x > b[0] - 0.18 && x < b[1] + 0.18 && z > b[2] - 0.18 && z < b[3] + 0.18);
   const names = { ArrowUp: 'up', w: 'up', ArrowDown: 'down', s: 'down', ArrowLeft: 'left', a: 'left', ArrowRight: 'right', d: 'right' };
@@ -26,8 +23,8 @@ window.Drive = (function () {
   }
   function say(big, text) { ui.querySelector('#stopname').textContent = big; ui.querySelector('#stoptext').textContent = text; }
   function reset() {
-    Object.assign(car, { x: -2.6, z: -0.9, a: 2.6, v: 0 }); next = 0; began = 0; keys.clear(); R.stop(at[0]);
-    say('Five stops, one career so far', 'Drive into the glowing marker to start. Arrow keys, WASD or the buttons.'); dots();
+    Object.assign(car, { x: -2.3, z: -0.4, a: 2.9, v: 0 }); next = 0; began = 0; keys.clear(); R.stop(at[0]);
+    say('Find the glowing marker', 'Drive into it to start. Arrow keys, WASD or the buttons.'); dots();
   }
   const dots = () => ui.querySelectorAll('.dots i').forEach((d, i) => d.className = i < next ? 'done' : i === next ? 'now' : '');
 
@@ -37,9 +34,8 @@ window.Drive = (function () {
 
   function tick() {
     const now = performance.now(), dt = Math.min((now - last) / 1000, 0.05); last = now;
-    if (!driving && park !== null) { const n = along(0.012), b = along(0); car.x = b[0]; car.z = b[1]; car.a = Math.atan2(n[0] - b[0], n[1] - b[1]) - (1 - park) * 4.4; R.car(car.x, car.z, car.a, 0); return; }
-    if (!driving && scrub !== null) { const p = along(scrub), n = along(Math.min(0.9999, scrub + 0.012)), b = along(Math.max(0, scrub - 0.012)); car.x = p[0]; car.z = p[1]; car.a = Math.atan2(n[0] - b[0], n[1] - b[1]); R.car(car.x, car.z, car.a, 0); const k = stopAt.findIndex(s => s / 6 > scrub + 0.015); if (k !== shown) { shown = k; R.stop(k < 0 ? null : at[k]); } return; }
-    if (!driving) { if (!calm) lap += dt * 0.62; car.x = -0.5 + Math.sin(lap) * 1.58; car.z = 0.7 + Math.cos(lap) * 1.58; car.a = lap + Math.PI / 2; R.car(car.x, car.z, car.a, 0.35); return; }
+    // on show: a slow turn, plus whatever spin the visitor gives it
+    if (!driving) { push *= Math.exp(-2.2 * dt); car.a += ((calm ? 0 : 0.22) + push) * dt; R.car(-0.5, 0.7, car.a, 0); return; }
     const gas = (keys.has('up') ? 1 : 0) - (keys.has('down') ? 1 : 0), turn = (keys.has('left') ? 1 : 0) - (keys.has('right') ? 1 : 0);
     if (gas && !began) began = now;
     car.v += gas * 5 * dt; if (!gas) car.v *= Math.exp(-2.6 * dt); car.v = Math.max(-1.5, Math.min(3, car.v));
@@ -55,9 +51,13 @@ window.Drive = (function () {
   }
 
   return {
-    tick, park(q) { park = q; },
-    scrub(q) { if (q === null && scrub !== null) { R.stop(null); shown = -2; } scrub = q; },
-    passed(q) { let k = -1; stopAt.forEach((s, i) => { if (q >= s / 6 - 0.03) k = i; }); return (Math.max(0, k) + 0.5) / at.length; },
+    tick, nudge(d) { car.a += d; push = Math.max(-5, Math.min(5, push * 0.6 + d * 14)); },
+    show(el, drive) {
+      let up = true; R.wing(1);
+      el.innerHTML = `<p>Porsche 911 Turbo S. Drag to turn it round.</p><div class="row">${swatches()}<button class="btn" id="wing" aria-pressed="true">Lower the wing</button><button class="btn go" id="godrive">Take it for a drive</button></div>`;
+      el.querySelectorAll('[data-hex]').forEach(b => b.onclick = () => colour(b.dataset.hex)); colour(hex);
+      el.querySelector('#wing').onclick = e => { up = !up; R.wing(up ? 1 : 0); e.target.textContent = up ? 'Lower the wing' : 'Raise the wing'; e.target.setAttribute('aria-pressed', up); }; el.querySelector('#godrive').onclick = drive;
+    },
     open(el) {
       ui = el; driving = true;
       el.innerHTML = `<div class="drive"><div aria-live="polite"><b id="stopname"></b><p id="stoptext"></p><div class="dots">${at.map(() => '<i></i>').join('')}</div></div>
@@ -73,7 +73,7 @@ window.Drive = (function () {
       });
       el.querySelector('#again').onclick = e => { reset(); e.target.textContent = 'Start over'; }; el.querySelector('#horn').onclick = horn; reset();
     },
-    swatches, colour, close() { driving = false; keys.clear(); R.stop(null); },
+    close() { driving = false; keys.clear(); R.stop(null); R.wing(0); Object.assign(car, { x: -0.5, z: 0.7, v: 0 }); },
     state: () => Object.assign({ next, driving }, car), at
   };
 })();
