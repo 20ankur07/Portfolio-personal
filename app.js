@@ -34,6 +34,7 @@
       pbody.innerHTML = `<p>My work so far as a trailer. Or put one of my favourites on the big screen.</p><div class="chips">${C.films.map((f, i) => `<button data-f="${i}">${esc(f.name)}</button>`).join('')}</div><div class="row"><button class="btn go" id="replay">Play again</button><button class="btn" id="towork">See the real case studies</button></div>`;
       $('#replay').onclick = () => R && R.replay(); pbody.querySelectorAll('[data-f]').forEach(b => b.onclick = () => R && R.film(C.films[b.dataset.f])); $('#towork').onclick = () => go('work');
     } },
+    drive: { label: 'Drive', title: 'Take it for a spin', slim: true, open() { window.Drive.open(pbody); } },
     skills: { label: 'Skills', title: 'Load the bar', open() {
       pbody.innerHTML = `<p>Each plate is something I bring. Load them and see what it adds up to.</p><p><span id="load"></span></p><div class="plates">${C.skills.map((s, i) => `<button data-i="${i}" style="--c:${s.color}"><i></i><b>${esc(s.name)}, ${s.kg} kg a side</b><small>${esc(s.proof)}</small></button>`).join('')}</div><div class="row"><button class="btn go" id="lift">Lift it</button><button class="btn" id="all">Load everything</button></div>`;
       const show = () => { pbody.querySelectorAll('[data-i]').forEach(b => b.setAttribute('aria-pressed', loaded.has(+b.dataset.i))); $('#load').textContent = 20 + 2 * [...loaded].reduce((a, i) => a + C.skills[i].kg, 0) + ' kg'; $('#all').textContent = loaded.size === C.skills.length ? 'Clear the bar' : 'Load everything'; };
@@ -65,15 +66,16 @@
   };
 
   function listCases() {
+    if (want >= 0) { const i = want; want = -1; return showCase(i); }
     title.textContent = 'Work'; if (R) R.monitor(null);
     pbody.innerHTML = `<ul class="list">${C.cases.map((c, i) => `<li>${i && C.cases[i - 1].group === c.group ? '' : `<h3>${esc(c.group)}</h3>`}<button data-c="${i}"><b>${esc(c.title)}</b><small>${esc(c.where)}</small>${c.summary ? '' : `<strong>${esc(c.big)}</strong>`}</button></li>`).join('')}</ul>`;
     pbody.scrollTop = 0; pbody.querySelectorAll('[data-c]').forEach(b => b.onclick = () => showCase(+b.dataset.c));
   }
   const caseBody = c => c.summary ? `<p>${esc(c.summary)}</p>` : `<h4>Problem</h4><p>${esc(c.problem)}</p><h4>What I did</h4><p>${esc(c.did)}</p><h4>Result</h4><p>${esc(c.result)}</p>`;
   function showCase(i) {
-    const c = C.cases[i], n = (i + 1) % C.cases.length; if (R) R.monitor(c);
-    pbody.innerHTML = `<div class="case"><h3 tabindex="-1">${esc(c.title)}</h3><p class="soft">${esc(c.where)}</p>${c.summary ? '' : `<div class="fig"><strong>${esc(c.big)}</strong><span>${esc(c.label)}</span></div>`}${c.demo ? '<div id="demo"></div>' : ''}${caseBody(c)}<div class="row"><button class="btn go" id="nextc">Next: ${esc(C.cases[n].title)}</button><button class="btn" id="allc">All work</button></div></div>`;
-    pbody.scrollTop = 0; pbody.querySelector('h3').focus({ preventScroll: true }); if (c.demo) demos[c.demo]($('#demo'), c); $('#nextc').onclick = () => showCase(n); $('#allc').onclick = listCases;
+    const c = C.cases[i], N = C.cases.length, n = (i + 1) % N, b = (i + N - 1) % N; if (R) R.monitor(c);
+    pbody.innerHTML = `<div class="case"><h3 tabindex="-1">${esc(c.title)}</h3><p class="soft">${esc(c.where)}</p>${c.summary ? '' : `<div class="fig"><strong>${esc(c.big)}</strong><span>${esc(c.label)}</span></div>`}${c.demo ? '<div id="demo"></div>' : ''}${caseBody(c)}<div class="row"><button class="btn" id="prevc" aria-label="Previous: ${esc(C.cases[b].title)}">&#8592;</button><button class="btn go" id="nextc">Next: ${esc(C.cases[n].title)}</button><button class="btn" id="allc">All work</button></div></div>`;
+    pbody.scrollTop = 0; pbody.querySelector('h3').focus({ preventScroll: true }); if (c.demo) demos[c.demo]($('#demo'), c); $('#nextc').onclick = () => showCase(n); $('#prevc').onclick = () => showCase(b); $('#allc').onclick = listCases;
   }
   /* ---------- try-it demos, sample data only ---------- */
   const demos = {
@@ -112,25 +114,29 @@
     <h1 tabindex="-1">${esc(C.name)}</h1><p class="lead">${esc(C.role)}. ${esc(C.about.text)}</p>${links.replace(/<a class="btn" href="[^"]*pdf"[^>]*>Resume<\/a>/, '')}
     <h2>Work</h2>${C.cases.map((c, i) => `${i && C.cases[i - 1].group === c.group ? '' : `<h3 class="grp">${esc(c.group)}</h3>`}<article><strong>${c.summary ? '' : esc(c.big)}</strong><div><h3>${esc(c.title)}</h3>${c.summary ? `<p>${esc(c.summary)}</p>` : `<p>${esc(c.problem)}</p><p>${esc(c.did)}</p><p><b>${esc(c.result)}</b></p>`}</div></article>`).join('')}
     <h2>Skills</h2><dl>${C.skills.map(s => `<dt>${esc(s.name)}</dt><dd>${esc(s.proof)}</dd>`).join('')}</dl><h2>Experience and education</h2><dl>${C.about.items.map(([t, d]) => `<dt>${esc(t)}</dt><dd>${esc(d)}</dd>`).join('')}</dl></div>`;
-  if (R) $('#toroom').onclick = () => go(''); else $('#toroom').remove();
+  if (R) $('#toroom').onclick = () => go(base); else $('#toroom').remove();
 
   /* ---------- routing: the address after # says what is open ---------- */
-  let cur = null, from = null;
+  let cur = null, from = null, base = '', want = -1;
   function go(k) { if (location.hash.slice(1) === k) route(); else location.hash = k; }
   function route() {
-    let k = location.hash.slice(1); if (!R && !k) k = 'fast'; if (k !== 'fast' && !things[k]) k = '';
-    const room = k !== 'fast'; fast.hidden = room; if (R) R.pause(!room);
+    const hash = location.hash.slice(1); let k = hash; if (!R && !k) k = 'fast'; if (k !== 'fast' && !things[k]) k = '';
+    if (hash === '' || hash === 'room') base = hash;
+    const room = k !== 'fast', film = room && !things[k] && base === '' && window.Story; fast.hidden = room; if (R) R.pause(!room);
     for (const s of ['header', '#spots', '#hello', '#scene']) $(s).inert = !room;
     if (!room) { fast.scrollTop = 0; fast.querySelector('h1').focus({ preventScroll: true }); }
+    if (cur === 'drive' && window.Drive) window.Drive.close();
     const t = things[k]; body.classList.toggle('in', !!t); panel.hidden = !t;
     if (R) { R.focus(t ? (k === 'contact' ? 'about' : k) : null); if (cur === 'music' && k !== 'music' && !beat.on) R.spin(false); }
+    if (window.Story) window.Story.show(!!film); if (!film && R) C.skills.forEach((_, i) => R.plate(i, loaded.has(i)));
     if (t) { panel.classList.toggle('slim', !!t.slim); title.textContent = t.title; pbody.innerHTML = ''; pbody.scrollTop = 0; t.open(); title.focus({ preventScroll: true }); }
     else { pbody.innerHTML = ''; if (room && cur && from) from.focus({ preventScroll: true }); }
     cur = t ? k : null;
   }
   addEventListener('hashchange', route);
-  addEventListener('keydown', e => { if (e.key === 'Escape' && (cur || !fast.hidden)) go(''); });
-  $('#close').onclick = $('#home').onclick = () => go('');
+  addEventListener('keydown', e => { if (e.key === 'Escape' && (cur || !fast.hidden)) go(base); });
+  $('#close').onclick = () => go(base); $('#home').onclick = () => { go(''); if (window.Story) window.Story.to(0); };
+  if (window.Story) window.Story.wire((k, el) => { from = el; go(k); }, (i, el) => { from = el; want = i; go('work'); });
   $('#contactBtn').onclick = e => { from = e.currentTarget; go('contact'); };
   $('#fastBtn').onclick = e => { from = e.currentTarget; go('fast'); };
 
@@ -142,8 +148,10 @@
     R.onHover(k => { for (const n in btn) btn[n].classList.toggle('on', n === k); });
     body.classList.add('boot');
     R.onFrame(() => {
-      if (R.ready()) body.classList.remove('boot');
-      if (cur) return;
+      if (R.ready()) body.classList.remove('boot'); if (!body.classList.contains('up')) requestAnimationFrame(() => body.classList.add('up'));
+      if (window.Drive) window.Drive.tick();
+      if (window.Story) window.Story.tick();
+      if (cur || body.classList.contains('story')) return;
       for (const k in btn) { const p = R.project(k), w = btn[k].offsetWidth; btn[k].style.transform = `translate(${Math.max(4, Math.min(p.W - w - 8, p.x - 22)).toFixed(1)}px,${(p.y - 22).toFixed(1)}px)`; }
     });
     const begin = () => { route(); R.start(); };

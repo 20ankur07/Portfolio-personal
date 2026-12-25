@@ -2,6 +2,7 @@
 window.CONTENT = {
   name: 'Ankur Giri',
   role: 'Associate product manager',
+  tagline: 'I find where a process breaks, then ship the fix.',
   intro: 'I ship fintech product journeys, dig through the data behind them, and automate the slow parts of the job. This is my room. Click anything that glows.',
   email: 'ankurgiri76555@gmail.com',
   linkedin: 'https://linkedin.com/in/ankur-giri',
@@ -96,12 +97,34 @@ window.CONTENT = {
     { q: 'What have you built with AI?', words: 'ai llm built copilot tool automation pitch deck audit claude model', a: 'Two Claude-powered workflows for my team, each following a rulebook I wrote. One screens pitch decks on 7 parameters, four times a day, and emails founders about anything missing. The other compares signed contribution agreements with Salesforce: 3,400+ audited, 5,400+ mismatched fields found.' },
     { q: 'How technical are you?', words: 'technical code coding engineer developer sql python stack skills', a: 'B.Tech in Computer Science, 8.71 CGPA. I write SQL and Python for analysis, and I have worked in React as a developer intern, where I cut page load time by 20%.' },
     { q: 'What roles are you looking for?', words: 'role roles job hire hiring looking open available apm position', a: 'AI product manager, technical product manager and associate product manager roles.' },
-    { q: 'What do you do outside work?', words: 'outside hobby hobbies gym workout movie movies film music fun free time', a: 'I work out, keep music on and watch films: Good Will Hunting, The Pursuit of Happyness and anything Marvel. The barbell, the cinema screen and the turntable are here for a reason.' },
+    { q: 'What do you do outside work?', words: 'outside hobby hobbies gym workout movie movies film music fun free time car cars drive driving', a: 'I love cars, I work out, I keep music on and I watch films: Good Will Hunting, The Pursuit of Happyness and anything Marvel. The little car, the barbell, the cinema screen and the turntable are here for a reason.' },
     { q: 'How do I reach you?', words: 'contact email reach call linkedin talk hello hi message', a: 'Email ankurgiri76555@gmail.com or find me on LinkedIn. Both are under Contact at the top.' }
   ],
 
-  about: {
-    text: 'Computer science engineer turned product manager. I joined Inflection Point Ventures as a product intern in January 2026 and earned a full-time offer within six months.',
+  /* Captions for the scroll film. big + label also appear on the 3D monitor. */
+  film: {
+    work: [
+      { big: '87%', label: 'drop-off in the referral funnel', text: 'Members opened the referral journey and stopped. SQL showed me an 87% drop-off.' },
+      { big: '421', label: 'referral prospects generated', text: 'Nudges and a membership-extension referral journey brought in 421 prospects, and 18% went on to pay.' },
+      { big: '83%', label: 'of commitments now come through the app', text: 'Investor commitments lived in Google Forms. Now 83% of them come through the app.' }
+    ],
+    ai: [
+      'Signed agreements and addendums sat in Dropbox, spread across three funds.',
+      'I connected Claude to Dropbox and Salesforce, and wrote the rulebook for what counts as a match.',
+      '5,400+ mismatched fields found across 3,400+ agreements. The team is now correcting them.'
+    ]
+  },
+
+  /* The five stops on the test drive, in order */
+  stops: [
+    { when: '2022', title: 'Computer science', text: 'Started a B.Tech at Maharaja Surajmal Institute of Technology, New Delhi.' },
+    { when: '2024', title: 'First internship', text: 'Software developer intern at Clumoss. Made a legacy React app load 20% faster.' },
+    { when: 'January 2026', title: 'Into product', text: 'Joined Inflection Point Ventures as a product management intern.' },
+    { when: '2026', title: 'Full-time offer', text: 'Earned it within six months and became an associate product manager.' },
+    { when: 'Now', title: 'AI workflows', text: '3,400+ agreements audited and pitch decks screened four times a day.' }
+  ],
+
+  about: {    text: 'Computer science engineer turned product manager. I joined Inflection Point Ventures as a product intern in January 2026 and earned a full-time offer within six months.',
     items: [
       ['Associate Product Manager', 'Inflection Point Ventures, Gurugram. Jan 2026 to present, starting as an intern. Also built the Accreditation Consent journey across app and web, capturing 313 member consents.'],
       ['Software Developer Intern', 'Clumoss, remote. May to Jun 2024. Refactored a legacy React codebase: 10% fewer runtime errors, 20% faster page loads.'],

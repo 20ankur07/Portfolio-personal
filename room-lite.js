@@ -75,7 +75,18 @@ window.Room = window.Room || (function () {
   for (const [x, z] of [[-0.5, 0.3], [0.5, 0.3], [0, -0.55]]) box(orb, x, 0, z, 0.06, 0.55, 0.06, dark);
   disc(orb, 0, 0.53, 0, 0.85, 'background:#5a3018'); disc(orb, 0, 0.6, 0, 0.85, 'background:#a4602f');
   sprite(orb, 0.5, 0.78, 0.3, 0.3, 0.42, '', '<div class="pop"></div>');
+  const orbBox = orb; sprite(orb, 0, 1.45, 0, 3, 1, '', '<div class="num">5,400+</div>'); sprite(orb, 0, 1.4, 0, 3.4, 1.7, '', '<div class="papers">' + '<i></i>'.repeat(18) + '</div>');
   const ball = sprite(orb, 0, 1.4, 0, 1, 1, '', '<div class="ball"><i></i><i></i><i></i></div>');
+
+  /* ---------- toy car ---------- */
+  const car = group('drive', 0, 0, 0), flag = group(null, 0, 0, 0); flag.style.display = 'none'; flag.style.pointerEvents = 'none';
+  const solid = (y, z, w, h, d, c, r = 3) => { const m = at(0, y + h / 2, z), q = `border-radius:${r}px;`; for (const [deg, len, off, a] of [[0, w, d, -0.12], [90, d, w, -0.3], [180, w, d, -0.35], [270, d, w, -0.2]]) el(car, len, h, `${m} rotateY(${deg}deg) translateZ(${off * U / 2}px)`, shade(c, a) + q); el(car, w, d, `${m} rotateX(90deg) translateZ(${h * U / 2}px)`, shade(c, 0.12) + q); };
+  disc(car, 0, 0.045, 0, 0.5, 'background:radial-gradient(closest-side,rgba(0,0,0,.6),transparent)');
+  el(car, 0.9, 1.2, `${at(0, 0.05, 1.05)} rotateX(90deg)`, 'background:linear-gradient(0deg,transparent,rgba(255,226,160,.5));clip-path:polygon(30% 0,70% 0,100% 100%,0 100%);scale:1 -1');
+  solid(0.09, 0, 0.4, 0.15, 0.92, '#f2b632', 4); solid(0.24, -0.08, 0.3, 0.14, 0.46, '#1b3a45', 3); solid(0.38, -0.1, 0.27, 0.02, 0.3, '#f2b632', 2);
+  for (const s of [-1, 1]) for (const z of [-0.27, 0.28]) el(car, 0.2, 0.2, `${at(s * 0.215, 0.1, z)} rotateY(90deg)`, 'border-radius:50%;background:radial-gradient(circle,#c9cfd2 0 35%,#15191c 38%)');
+  for (const s of [-1, 1]) { el(car, 0.08, 0.08, at(s * 0.13, 0.18, 0.47), 'border-radius:50%;background:#fff2c4;box-shadow:0 0 6px #ffd98a'); el(car, 0.08, 0.04, at(s * 0.13, 0.19, -0.47), 'background:#ff4a3a'); }
+  disc(flag, 0, 0.06, 0, 0.45, 'border:3px solid #ffd98a;background:rgba(255,217,138,.25);box-shadow:0 0 14px #ffd98a'); sprite(flag, 0, 0.75, 0, 0.8, 1.4, 'background:linear-gradient(0deg,rgba(255,217,138,.6),transparent)');
 
   /* ---------- barbell ---------- */
   const gym = group('skills', 2.95, 0, 1.75); box(gym, 0, 0, 0.35, 3.9, 0.05, 2.3, '#20272b');
@@ -99,15 +110,24 @@ window.Room = window.Room || (function () {
   function roll(i) { clearTimeout(timer); shot = i % reel.length; show(reel[calm ? reel.length - 1 : shot]); if (!calm) timer = setTimeout(() => roll(shot + 1), 3200); }
 
   /* ---------- camera ---------- */
-  const views = { home: [-37, -20, [-0.2, 2.0, -0.3], 1], work: [-90, -4, [-4.5, 1.9, 0.4], 3.6], trailer: [0, -2, [1.95, 3.1, -3.9], 2.6], skills: [-22, -22, [2.95, 0.8, 1.5], 2.7], music: [-20, -30, [0.95, 1.2, -3.4], 4.6], orb: [-30, -12, [-0.5, 1.15, 0.7], 3.6], board: [0, -2, [-2.95, 2.6, -3.9], 3.6], about: [-24, -12, [3.3, 1.4, -3.4], 5] };
-  const anchorAt = { work: [-4.3, 2.65, 0.4], trailer: [2.3, 3.4, -3.8], skills: [2.95, 1.35, 1.5], music: [0.6, 1.4, -3.4], orb: [-0.5, 2.05, 0.7], board: [-2.95, 3, -3.9], about: innerWidth < 760 ? [3.3, 0.5, -3] : [3.3, 1.9, -3.4] }, marks = {};
+  const slim = f => f === 'trailer' || f === 'drive';
+  const views = { opening: [-9, -5, [0, 2.0, -1], 1.45], drive: [0, -46, [0, 0, 0.1], 1.05], home: [-37, -20, [-0.2, 2.0, -0.3], 1], work: [-90, -4, [-4.5, 1.9, 0.4], 3.6], trailer: [0, -2, [1.95, 3.1, -3.9], 2.6], skills: [-22, -22, [2.95, 0.8, 1.5], 2.7], music: [-20, -30, [0.95, 1.2, -3.4], 4.6], orb: [-30, -12, [-0.5, 1.15, 0.7], 3.6], board: [0, -2, [-2.95, 2.6, -3.9], 3.6], about: [-24, -12, [3.3, 1.4, -3.4], 5] };
+  const anchorAt = { drive: [0, 0.55, 0], work: [-4.3, 2.65, 0.4], trailer: [2.3, 3.4, -3.8], skills: [2.95, 1.35, 1.5], music: [0.6, 1.4, -3.4], orb: [-0.5, 2.05, 0.7], board: [-2.95, 3, -3.9], about: innerWidth < 760 ? [3.3, 0.5, -3] : [3.3, 1.9, -3.4] }, marks = {};
   for (const k in anchorAt) marks[k] = el(world, 0, 0, at(...anchorAt[k]), 'pointer-events:none');
   let focus = null, dyaw = 0, dpitch = 0, mx = 0, my = 0, ready = calm, paused = false, down = null, moved = false, onPick = () => {}, onHover = () => {}, onFrame = () => {}, hov = null;
+  let trip = null; const fitFor = (k, W, H, sm) => k === 'home' ? Math.max(Math.min(W * 0.82 / 650, H * 0.8 / 430), 0.62) : Math.min((slim(k) || sm || k === 'opening' ? W : W * 0.6) / 700, H / 640);
+  function ride() {
+    const W = document.documentElement.clientWidth, H = document.documentElement.clientHeight, sm = W <= 760, a = views[trip.a], b = views[trip.b], t = trip.t, m = (p, q) => p + (q - p) * t;
+    const y = m(a[0], b[0]) + mx * 4, p = m(a[1], b[1]) - my * 2 - Math.sin(t * Math.PI) * 7, s = m(fitFor(trip.a, W, H, sm) * a[3], fitFor(trip.b, W, H, sm) * b[3]) / Z, c = [0, 1, 2].map(i => m(a[2][i], b[2][i]) * U * Z);
+    world.style.setProperty('--by', -y + 'deg'); world.style.setProperty('--bx', -p + 'deg');
+    cam.style.transform = `translate3d(${W / 2 - trip.ox}px,${H / 2 - trip.oy}px,0) rotateZ(${Math.sin(t * Math.PI) * -2}deg) scale3d(${s},${s},${1 / Z}) rotateX(${p}deg) rotateY(${y}deg) translate3d(${-c[0]}px,${c[1]}px,${-c[2]}px)`;
+  }
   function place() {
-    const W = document.documentElement.clientWidth, H = document.documentElement.clientHeight, sm = W <= 760, v = views[focus || 'home'], side = focus && focus !== 'trailer' && !sm;
+    if (trip && !focus) return ride();
+    const W = document.documentElement.clientWidth, H = document.documentElement.clientHeight, sm = W <= 760, v = views[focus || 'home'], side = focus && !slim(focus) && !sm;
     const fit = focus ? Math.min((side ? W - Math.min(460, W * 0.42) - 40 : W) / 700, H / 640) * (sm ? 0.95 : 1) : Math.max(Math.min(W * 0.82 / 650, H * 0.8 / 430), 0.62);
     const y = v[0] + (focus ? mx * 3 : dyaw + mx * 4), p = v[1] + (focus ? -my * 2 : dpitch - my * 2);
-    const cx = W / 2 - (side ? Math.min(460, W * 0.42) / 2 : !focus && W > 1000 ? -W * 0.045 : 0), cy = H / 2 - (focus && sm ? H * (focus === 'trailer' ? 0.15 : 0.25) : focus === 'trailer' ? 60 : !focus && sm ? 50 : 0);
+    const cx = W / 2 - (side ? Math.min(460, W * 0.42) / 2 : !focus && W > 1000 ? -W * 0.045 : 0), cy = H / 2 - (focus && sm ? H * (slim(focus) ? 0.15 : 0.25) : focus === 'drive' ? 130 : focus === 'trailer' ? 60 : !focus && sm ? 50 : 0);
     world.style.setProperty('--by', -y + 'deg'); world.style.setProperty('--bx', -p + 'deg');
     cam.style.transform = `translate3d(${cx}px,${cy}px,0) scale3d(${fit * v[3] / Z},${fit * v[3] / Z},${1 / Z}) rotateX(${p}deg) rotateY(${y}deg) translate3d(${-v[2][0] * U * Z}px,${v[2][1] * U * Z}px,${-v[2][2] * U * Z}px)`;
   }
@@ -131,7 +151,11 @@ window.Room = window.Room || (function () {
     focus(k) { focus = k; root.dataset.focus = k || ''; if (k === 'trailer') roll(0); if (k !== 'work') monitor(null); hov = null; root.classList.remove('hot'); place(); },
     onPick(f) { onPick = f; }, onHover(f) { onHover = f; }, onFrame(f) { onFrame = f; }, repaint() {}, ready: () => ready,
     replay() { roll(0); }, film(f) { clearTimeout(timer); show([f.bg, f.fg, f.line]); timer = setTimeout(() => roll(0), 6000); }, monitor,
-    plate(i, on) { const q = plates[i]; if (on) { const used = plates.filter(p => p.on).map(p => p.slot); let s = 0; while (used.includes(s)) s++; q.slot = s; } q.on = on; setPlate(q); },
+    plate(i, on) { const q = plates[i]; if (!!q.on === !!on) return; if (on) { const used = plates.filter(p => p.on).map(p => p.slot); let s = 0; while (used.includes(s)) s++; q.slot = s; } q.on = on; setPlate(q); },
+    car(x, z, a) { car.style.transform = ` rotateY(${a}rad)`; marks.drive.style.transform = at(x, 0.55, z); },
+    stop(p) { flag.style.display = p ? '' : 'none'; if (p) flag.style.transform = at(p[0], 0, p[1]); },
+    travel(a, b, t, ox, oy) { root.classList.toggle('ride', a !== null); if (a === null) { trip = null; root.dataset.focus = focus || ''; place(); return; } if (trip && trip.a === a && trip.t === t && trip.ox === ox && trip.mx === mx && trip.my === my) return; trip = { a, b, t, ox, oy, mx, my }; const n = t < 0.5 ? a : b, d = n === 'home' || n === 'opening' ? '' : n; if (!focus && root.dataset.focus !== d) { root.dataset.focus = d; if (d === 'trailer') roll(0); } place(); },
+    morph(m) { orbBox.dataset.m = m < 0.6 ? 0 : m > 1.4 ? 2 : 1; },
     lift() { const go = u => { up = u; bar.style.transform = at(0, 0.98 + u, -0.25); plates.filter(q => q.on).forEach(setPlate); }; go(0.95); setTimeout(() => go(0), 1700); },
     spin(on) { rec.classList.toggle('on', on); }, think() { ball.classList.remove('hm'); void ball.offsetWidth; ball.classList.add('hm'); }, lamp() { root.classList.toggle('off'); }, pause(p) { paused = p; },
     project(k) { const r = marks[k].getBoundingClientRect(); return { x: r.left, y: r.top, W: document.documentElement.clientWidth, H: innerHeight }; }, stats: () => ({ lite: true, why })
