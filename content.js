@@ -15,7 +15,16 @@ window.CONTENT = {
     { id: 1842957386, title: 'Loser', artist: 'Tame Impala', link: 'https://music.apple.com/in/album/loser/1842957385?i=1842957386',
       preview: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/4c/fd/bc/4cfdbc05-8385-dcca-13d7-c15b0b81d644/mzaf_343675252092765252.plus.aac.p.m4a',
       art: 'https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/57/6f/a2/576fa272-91c5-658d-9d05-88d9787c0f1d/196873662978.jpg/300x300bb.jpg' },
-    { id: 'beat', beat: true, title: 'After hours beat', artist: 'Made live in your browser' }
+    { id: 1738257931, title: 'Earrings', artist: 'Malcolm Todd', link: 'https://music.apple.com/in/album/earrings/1738257523?i=1738257931',
+      preview: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/d4/97/06/d4970622-b87b-9af3-b375-21af92396852/mzaf_1443470814230920096.plus.aac.p.m4a',
+      art: 'https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/d0/06/1f/d0061f04-bcae-f9a1-8126-830c04fa32db/196871971188.jpg/300x300bb.jpg' },
+    { id: 1811213884, title: 'We On Go', artist: 'BIA', link: 'https://music.apple.com/in/album/we-on-go/1811213882?i=1811213884',
+      preview: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/5a/db/da/5adbdad7-e3fb-8cf4-8ebc-22287e63fe98/mzaf_15694245522362884266.plus.aac.p.m4a',
+      art: 'https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/5f/bf/e8/5fbfe875-27cf-4f4d-0478-d824db66f843/196872918403.jpg/300x300bb.jpg' },
+    { id: 1877803360, title: 'Self Aware', artist: 'Temper City', link: 'https://music.apple.com/in/album/self-aware/1877803357?i=1877803360',
+      preview: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/48/89/4d/48894def-36b6-0085-9184-b28a200cf47a/mzaf_6109765307626823795.plus.aac.p.m4a',
+      art: 'https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/ba/63/6e/ba636e4b-5c9a-e89c-87d3-1a9ab7773644/1084252.jpg/300x300bb.jpg' }
+    // for the built-in lo-fi beat, add: { id: 'beat', beat: true, title: 'After hours beat', artist: 'Made live in your browser' }
   ],
 
   /* The whole playlist: the src="..." address from Apple Music > Share > Copy Embed Code */
