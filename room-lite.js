@@ -104,13 +104,19 @@ window.Room = window.Room || (function () {
   const anchorAt = { work: [-4.3, 2.85, 0.4], garage: [-0.5, 0.6, 0.7], skills: [2.95, 1.35, 1.5], music: [0.6, 1.4, -3.4], away: [2.4, 3.6, -3.8] }, marks = {};
   for (const k in anchorAt) marks[k] = el(world, 0, 0, at(...anchorAt[k]), 'pointer-events:none');
   let focus = 'hero', dyaw = 0, dpitch = 0, mx = 0, my = 0, ready = calm, paused = false, down = null, moved = false, onPick = () => {}, onHover = () => {}, onFrame = () => {}, onSpin = () => {}, hov = null;
+  let trip = null; const riding = () => trip && focus === 'hero', near = () => riding() ? (trip.t < 0.5 ? trip.a : trip.b) : focus;
+  function show() { const n = near(); root.dataset.focus = n; root.classList.toggle('dim', n === 'hero' || n === 'desk'); flat.classList.toggle('on', n === 'desk' && (!riding() || trip.a === trip.b || trip.t < 0.15 || trip.t > 0.85)); }
   function place() {
-    const W = document.documentElement.clientWidth, H = document.documentElement.clientHeight, sm = W <= 760, home = focus === 'home', hero = focus === 'hero', desk = focus === 'desk', v = views[focus], side = !home && !hero && !desk && !slim(focus) && !sm;
+    let v = pose(riding() ? trip.a : focus); if (riding() && trip.t > 0) { const b = pose(trip.b), t = trip.t; v = v.map((n, i) => i === 2 ? Math.exp(Math.log(n) + (Math.log(b[2]) - Math.log(n)) * t) : n + (b[i] - n) * t); }
+    const [y, p, s, cx, cy, tx, ty, tz] = v; world.style.setProperty('--by', -y + 'deg'); world.style.setProperty('--bx', -p + 'deg');
+    cam.style.transform = `translate3d(${cx}px,${cy}px,0) scale3d(${s / Z},${s / Z},${1 / Z}) rotateX(${p}deg) rotateY(${y}deg) translate3d(${-tx * U * Z}px,${ty * U * Z}px,${-tz * U * Z}px)`;
+  }
+  function pose(focus) {
+    const ride = riding(), W = document.documentElement.clientWidth, H = document.documentElement.clientHeight, sm = W <= 760, home = focus === 'home', hero = focus === 'hero', desk = focus === 'desk', v = views[focus], side = !home && !hero && !desk && !slim(focus) && !sm;
     const fit = home ? Math.max(Math.min(W * 0.82 / 650, H * 0.8 / 430), 0.62) : hero ? Math.min(W * (sm ? 0.86 : 0.5) / 115, H * 0.6 / 65) / v[3] : desk ? Math.max(W / 115, H / 65) / v[3] : Math.min((side ? W - Math.min(460, W * 0.42) - 40 : W) / 700, H / 640) * (sm ? 0.95 : 1);
     const y = v[0] + (desk ? 0 : home ? dyaw + mx * 4 : mx * 3), p = v[1] + (desk ? 0 : home ? dpitch - my * 2 : -my * 2);
-    const cx = W / 2 + (side ? -Math.min(460, W * 0.42) / 2 : hero && !sm ? W * 0.15 : 0), cy = H / 2 - (home || desk ? 0 : sm ? H * (slim(focus) ? 0.15 : hero ? 0.17 : 0.25) : focus === 'drive' ? 130 : focus === 'garage' ? 60 : 0);
-    world.style.setProperty('--by', -y + 'deg'); world.style.setProperty('--bx', -p + 'deg');
-    cam.style.transform = `translate3d(${cx}px,${cy}px,0) scale3d(${fit * v[3] / Z},${fit * v[3] / Z},${1 / Z}) rotateX(${p}deg) rotateY(${y}deg) translate3d(${-v[2][0] * U * Z}px,${v[2][1] * U * Z}px,${-v[2][2] * U * Z}px)`;
+    const cx = W / 2 + (ride && !sm && !hero && !desk ? W * 0.17 : side ? -Math.min(460, W * 0.42) / 2 : hero && !sm ? W * 0.15 : 0), cy = H / 2 - (home || desk ? 0 : sm ? H * (ride ? 0.18 : slim(focus) ? 0.15 : hero ? 0.17 : 0.25) : ride ? 0 : focus === 'drive' ? 130 : focus === 'garage' ? 60 : 0);
+    return [y, p, fit * v[3], cx, cy, ...v[2]];
   }
   addEventListener('resize', place);
   const keyOf = e => { const t = e.target.closest && e.target.closest('[data-key]'); return t ? t.dataset.key : null; };
@@ -124,13 +130,15 @@ window.Room = window.Room || (function () {
   addEventListener('pointerup', () => { down = null; root.classList.remove('drag'); });
   addEventListener('pointercancel', () => { down = null; root.classList.remove('drag'); });
   root.addEventListener('click', e => { if (moved || (focus !== 'home' && focus !== 'hero')) return; const k = keyOf(e); if (k && k !== 'chair' && (focus === 'home' || k === 'work')) onPick(k); });
-  function tick() { requestAnimationFrame(tick); if (paused || document.hidden) return; if (focus === 'desk') swarm.step(calm); onFrame(); }
+  function tick() { requestAnimationFrame(tick); if (paused || document.hidden) return; if (near() === 'desk') swarm.step(calm); onFrame(); }
   addEventListener('resize', arrange); root.after(flat);
 
   return {
     lite: true, why, anchors: anchorAt,
     start() { place(); arrange(); root.classList.add('go'); setTimeout(() => { ready = true; }, calm ? 0 : 900); tick(); },
-    focus(k) { focus = k; root.dataset.focus = k; root.classList.toggle('dim', k === 'hero' || k === 'desk'); flat.classList.toggle('on', k === 'desk'); hov = null; root.classList.remove('hot'); place(); arrange(); },
+    focus(k) { focus = k; show(); root.classList.remove('ride'); hov = null; root.classList.remove('hot'); place(); arrange(); },
+    travel(a, b, t, p) { if (trip && trip.a === a && trip.b === b && trip.t === t && trip.mx === mx && trip.my === my) return; const was = near(); trip = { a, b, t, mx, my }; root.classList.toggle('ride', t > 0); show(); place(); if (near() !== was) arrange(); },
+    pickAt(e) { const o = document.elementsFromPoint(e.clientX, e.clientY).find(q => root.contains(q) && q.closest('[data-key]')); return o ? o.closest('[data-key]').dataset.key : null; },
     onSpin(f) { onSpin = f; }, shape(k) { kind = k; arrange(); }, stage(x, y, w, h) { stage = [x, y, w, h]; arrange(); }, wallpaper() {},
     onPick(f) { onPick = f; }, onHover(f) { onHover = f; }, onFrame(f) { onFrame = f; }, repaint() {}, ready: () => ready,
 

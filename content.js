@@ -91,6 +91,19 @@ window.CONTENT = {
     { name: 'Working with teams', kg: 10, color: '#8d6bb8', proof: 'Coordinates Engineering, Design and Operations. Jira, Confluence, Figma and Salesforce.' }
   ],
 
+  /* Captions for the scroll journey. id = the project its button opens, big = what the particles spell */
+  journey: {
+    work: [
+      { id: 'audit', big: '4,200+', title: 'I gave the checking to Claude', text: 'My audit tool compares signed agreements with the CRM. So far it has found 4,200+ mismatches across 2,600+ agreements.' },
+      { id: 'commitments', big: '83%', title: 'Out of Google Forms, into the app', text: '83% of investor commitments now come through the app: INR 15.5+ Cr across 548 transactions.' },
+      { id: 'analytics', big: '3x', title: 'Then I asked the data', text: 'Across 390K+ app events, people who viewed 5 or more startups reached the commitment link at 3x the rate of those who viewed one.' }
+    ],
+    music: { title: 'Now playing', text: 'Loser by Tame Impala, and three more. It keeps playing while you scroll.' },
+    skills: { text: 'Every plate is a skill. Keep scrolling to load the bar.' },
+    garage: { title: 'The dream car', text: 'Porsche 911 Turbo S. Keep scrolling to turn it round.' },
+    contact: { title: "Let's talk", text: 'I am looking for AI product manager, technical product manager and associate product manager roles.' }
+  },
+
   /* Put new pictures in the photos folder and list them here */
   travel: {
     title: 'Out of office',

@@ -10,5 +10,6 @@ A computer in a dark room, built with three.js. Click it and the screen becomes 
 - `clips.js`: the dashboard clips
 - `music.js`: the music player
 - `zoom.js`: keeps everything sharp when someone zooms in
+- `journey.js`: the scroll journey from the computer to everything in the room
 - `app.js`: the desktop, windows, demos and the plain version
 - `vendor/`: three.js r147 (MIT licence)

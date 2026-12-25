@@ -208,7 +208,18 @@ window.Room = (function () {
   let focus = 'hero', W = 1, H = 1, yaw = 0, pitch = 0, yawT = 0, pitchT = 0, mx = 0, my = 0, shX = 0, shY = 0, boot = calm ? 1 : 0;
   const cp0 = V(1.6, 2.9, 2.6), cl = V(-4.4, 2.0, 0.4), tp = V(0, 0, 0), tl = V(0, 0, 0), sph = new T.Spherical(), LENS = 2 * Math.tan(16 * Math.PI / 180);
   const seen = () => { const a = W / H, h = Math.min(PH, PW / a) * 0.97; return [h * a, h]; };
+  // on the scroll journey the camera is somewhere between two stops: trip = { a, b, t }
+  let trip = null, near = 'hero'; const tp2 = V(0, 0, 0), tl2 = V(0, 0, 0), riding = () => trip && focus === 'hero', place = () => riding() ? (trip.t < 0.5 ? trip.a : trip.b) : focus;
   function target() {
+    if (!riding()) return pose(focus); if (trip.a === trip.b) return pose(trip.a);
+    pose(trip.b); tp2.copy(tp); tl2.copy(tl); pose(trip.a); tp.lerp(tp2, trip.t); tl.lerp(tl2, trip.t); if (trip.a !== 'hero') tp.y += Math.sin(trip.t * Math.PI) * 0.4;
+  }
+  // moves the subject out from behind the text or panel
+  function offset(f) {
+    const small = W <= 760; if (f === 'desk') return [0, 0]; if (f === 'hero') return small ? [0, H * 0.17] : [-W * 0.15, 0]; if (riding()) return small ? [0, H * 0.2] : [-W * 0.17, 0];
+    if (f === 'home') return [W * (small ? 0.07 : 0.005), 0]; if (f === 'garage') return [0, small ? H * 0.14 : 60]; if (f === 'drive') return [0, H * 0.17]; return small ? [0, H * 0.27] : [Math.min(460, W * 0.42) / 2, 0];
+  }
+  function pose(focus) {
     const a = W / H, small = W <= 760, v = views[focus];
     if (focus === 'desk') { tl.set(SX, SY, SZ); tp.set(SX + seen()[1] / LENS, SY, SZ); return; }
     if (focus === 'hero') { const d = Math.max((small ? 2.5 : 4.4) / a, 2.2) / LENS; tl.set(SX, small ? 1.98 : 1.93, SZ); tp.set(0.96, 0.1, small ? 0.1 : 0.27).normalize().multiplyScalar(d).add(tl); if (!calm) { tp.z -= mx * 0.28; tp.y -= my * 0.14; } return; }
@@ -221,7 +232,7 @@ window.Room = (function () {
   /* ---------- what the swarm is forming, and where on the screen ---------- */
   let kind = 'name', stage = [0.5, 0.44, 1, 1];
   function arrange() {
-    const full = focus !== 'desk', [vw, vh] = full ? [PW, PH] : seen(), r = full ? [0.5, 0.43, 1, 1] : stage, fw = r[2] * vw, fh = r[3] * vh, k = full && focus !== 'hero' ? 'name' : kind, isName = k === 'name', tall = isName && fw / fh < 1.1;
+    const at = place(), full = at !== 'desk', [vw, vh] = full ? [PW, PH] : seen(), r = full ? [0.5, 0.43, 1, 1] : stage, fw = r[2] * vw, fh = r[3] * vh, k = full ? 'name' : kind, isName = k === 'name', tall = isName && fw / fh < 1.1;
     swarm.shape(k, tall); swarm.place((r[0] - 0.5) * vw, (0.5 - r[1]) * vh, Math.min(1, fw * 0.92 / (PW * (tall ? 0.62 : isName ? 0.84 : 0.8)), fh * 0.9 / (PH * 0.72)), vw);
   }
 
@@ -252,7 +263,7 @@ window.Room = (function () {
   const aim = e => { ndc.set((e.clientX - zx) / W * zm * 2 - 1, 1 - (e.clientY - zy) / H * zm * 2); ray.setFromCamera(ndc, camera); };
   function pick(e) { aim(e); const h = ray.intersectObjects(scene.children, true)[0]; let o = h && h.object; while (o && !o.userData.key) o = o.parent; return o ? o.userData.key : null; }
   // the cursor pushes the particles, wherever it is on the page
-  addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { mx = e.clientX / W * 2 - 1; my = e.clientY / H * 2 - 1; } if (!onScreen(focus)) return; aim(e); if (ray.ray.intersectPlane(glass, hit)) swarm.pointer(SZ - hit.z, hit.y - SY, Math.min(0.5, Math.hypot(e.clientX - px0, e.clientY - py0) / 70)); px0 = e.clientX; py0 = e.clientY; });
+  addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { mx = e.clientX / W * 2 - 1; my = e.clientY / H * 2 - 1; } if (!onScreen(place())) return; aim(e); if (ray.ray.intersectPlane(glass, hit)) swarm.pointer(SZ - hit.z, hit.y - SY, Math.min(0.5, Math.hypot(e.clientX - px0, e.clientY - py0) / 70)); px0 = e.clientX; py0 = e.clientY; });
   canvas.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY, last: e.clientX, yaw: yawT, pitch: pitchT, far: false }; canvas.setPointerCapture(e.pointerId); if (focus === 'desk') { aim(e); if (ray.ray.intersectPlane(glass, hit)) swarm.pointer(SZ - hit.z, hit.y - SY, 1); } });
   canvas.addEventListener('pointermove', e => {
     if (down) {
@@ -266,7 +277,7 @@ window.Room = (function () {
   canvas.addEventListener('pointercancel', () => { down = null; canvas.classList.remove('drag'); });
 
   /* ---------- loop ---------- */
-  const clock = new T.Clock(), v3 = V(0, 0, 0); let time = 0, lampOn = true, spin = 0, playing = false, lift = 0, liftT = 0, slow = 0.016, since = 0, frames = 0, paused = false, onFrame = () => {};
+  const clock = new T.Clock(), v3 = V(0, 0, 0); let stir = 0, time = 0, lampOn = true, spin = 0, playing = false, lift = 0, liftT = 0, slow = 0.016, since = 0, frames = 0, paused = false, onFrame = () => {};
   const ease = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
   function movePlates(dt) {
     let busy = false;
@@ -293,35 +304,42 @@ window.Room = (function () {
     if (!sharp && raw < 0.5 && frames > 50 && tier < 2) { slow += (raw - slow) * 0.04; if (slow > 0.029 && frames - since > 70) { tier++; since = frames; slow = 0.016; size(); } }
     if (boot < 1) boot = Math.min(1, boot + Math.min(raw, 0.25) / 1.8);
     // the room stays dark while the computer is the subject, and lights up when someone looks around
-    const dim = onScreen(focus); want.mon = 1; want.lamp = dim ? 0.12 : lampOn ? 1 : 0; want.room = dim ? 0.1 : lampOn ? 1 : 0.22;
+    near = place(); const dim = onScreen(near); want.mon = 1; want.lamp = dim ? 0.12 : lampOn ? 1 : 0; want.room = dim ? 0.1 : lampOn ? 1 : 0.22;
     for (const k in level) level[k] = ease(level[k], want[k], calm ? 99 : k === 'mon' ? 5 : 3, Math.min(raw, 0.25));
     amb.intensity = amps[0] * (0.16 + 0.84 * level.room); key.intensity = amps[1] * level.room; lampL.intensity = amps[2] * level.lamp; shade.material.emissiveIntensity = 0.05 + 0.85 * level.lamp;
     moon.intensity = amps[3] * (1.4 - 0.5 * level.room); swarm.level(level.mon); monL.color.copy(swarm.colour.sun).lerp(swarm.colour.low, 0.55); monL.intensity = amps[4] * level.mon * (1.5 - level.room); halo.material.color.copy(swarm.colour.low).multiplyScalar(1.7).lerp(swarm.colour.sun, 0.22); halo.material.opacity = level.mon * (0.5 - 0.3 * level.room);
 
     spin = ease(spin, playing ? 3.5 : 0, 2, dt); disc.rotation.y -= spin * dt; arm.rotation.y = ease(arm.rotation.y, playing ? -0.62 : 0.05, 3, dt);
     const tt = calm ? 0 : time; dust.rotation.y = Math.sin(tt * 0.06) * 0.08; dust.position.y = Math.sin(tt * 0.2) * 0.12;
-    if (movePlates(dt) || frames < 4) renderer.shadowMap.needsUpdate = true;
+        // shadows are the slow part, so while plates move they follow every third frame, then once more at rest
+    if (movePlates(dt)) stir = 6; if (frames < 4 || (stir > 0 && (--stir === 0 || frames % 5 === 0))) renderer.shadowMap.needsUpdate = true;
 
     yaw = ease(yaw, yawT, 7, dt); pitch = ease(pitch, pitchT, 7, dt); target();
-    const k = calm ? 1 : 1 - Math.exp(-(boot < 1 ? 2.2 : 3.4) * dt); cp0.lerp(tp, k); cl.lerp(tl, k); camera.position.copy(cp0); camera.lookAt(cl);
+    const ride = riding(), k = calm ? 1 : 1 - Math.exp(-(boot < 1 ? 2.2 : ride && trip.fast > 0.5 ? 8 : 3.4) * dt); if (ride) trip.fast = Math.min(1, trip.fast + dt); cp0.lerp(tp, k); cl.lerp(tl, k); camera.position.copy(cp0); camera.lookAt(cl);
     const mv = cp0.distanceTo(tp) + cl.distanceTo(tl), busy = mv > (sharp ? 0.3 : 0.05) || (down && down.far) || boot < 1 || focus === 'drive';
     still = busy ? 0 : still + dt; const vw = window.View();
     if (vw.z !== zm || vw.x !== zx || vw.y !== zy) { zm = vw.z; zx = vw.x; zy = vw.y; canvas.style.cssText = zm > 1 ? `left:${zx}px;top:${zy}px;width:${W / zm}px;height:${H / zm}px` : ''; }
     if (vw.settled && zm > 1.3 && detail < fine.length + 1 && frames % 3 === 0) fine[detail++ - 1].detail(2);
-    if (tier > 0 && sharp !== (still > 0.25 || zm > 1)) { sharp = !sharp; sharpN = 0; slowS = 0.016; size(); }
-    const small = W <= 760, side = !small && views[focus] && focus !== 'home' && !slim(focus), hero = focus === 'hero';
-    shX = ease(shX, side ? Math.min(460, W * 0.42) / 2 : hero && !small ? -W * 0.15 : focus === 'home' ? W * (small ? 0.07 : 0.005) : 0, calm ? 99 : 4, dt); shY = ease(shY, focus === 'garage' ? (small ? H * 0.14 : 60) : focus === 'drive' ? (small ? H * 0.17 : H * 0.17) : hero ? (small ? H * 0.17 : 0) : small && views[focus] && focus !== 'home' ? H * 0.27 : 0, calm ? 99 : 4, dt);
+    if (tier > 0 && sharp !== (still > (ride ? 0.6 : 0.25) || zm > 1)) { sharp = !sharp; sharpN = 0; slowS = 0.016; size(); }
+    let off = offset(ride ? trip.a : focus); if (ride) { const o = offset(trip.b); off = [off[0] + (o[0] - off[0]) * trip.t, off[1] + (o[1] - off[1]) * trip.t]; }
+    shX = ease(shX, off[0], calm ? 99 : ride && trip.fast > 0.5 ? 8 : 4, dt); shY = ease(shY, off[1], calm ? 99 : ride && trip.fast > 0.5 ? 8 : 4, dt);
     dust.material.size = 0.024 * zm;
     camera.setViewOffset(W, H, shX + zx, shY + zy, W / zm, H / zm); camera.updateMatrixWorld();
     // the wallpaper only runs while someone can see it
-    if (onScreen(focus) || focus === 'home' || mv > 0.1) swarm.step(dt, renderer.domElement.height * camera.projectionMatrix.elements[5] * 0.5, calm);
+    if (dim || focus === 'home' || (ride ? onScreen(trip.a) || onScreen(trip.b) : mv > 0.1)) swarm.step(dt, renderer.domElement.height * camera.projectionMatrix.elements[5] * 0.5, calm);
     composer ? composer.render() : renderer.render(scene, camera); onFrame();
   }
 
   const rm = {
-    phone, anchors, start() { arrange(); frame(); },
-    focus(k) { focus = k; hovered = null; canvas.classList.remove('hot'); arrange(); },
+    phone, anchors, start() {
+      arrange();
+      // draw the whole room once, out of sight, so nothing has to load in the middle of a scroll
+      const v = views.home; camera.position.copy(v[0]).multiplyScalar(1.3); camera.lookAt(v[1]); camera.updateMatrixWorld(); renderer.shadowMap.needsUpdate = true; swarm.step(0.01, 700, false); renderer.render(scene, camera); clock.getDelta(); frame();
+    },
+    focus(k) { focus = k; if (trip) trip.fast = 0; hovered = null; canvas.classList.remove('hot'); arrange(); },
     onPick(f) { onPick = f; }, onHover(f) { onHover = f; }, onFrame(f) { onFrame = f; }, onSpin(f) { onSpin = f; },
+    travel(a, b, t, p) { if (!trip) trip = { fast: 0, p }; const was = place(); if (p !== trip.p) still = 0; disc.rotation.y -= (p - trip.p) * 5; trip.a = a; trip.b = b; trip.t = t; trip.p = p; if (place() !== was) arrange(); },
+    pickAt: pick,
     // shape: what the particles form. stage: the free part of the page, as centre x, centre y, width and height from 0 to 1
     shape(k) { kind = k; arrange(); }, stage(x, y, w, h) { stage = [x, y, w, h]; arrange(); }, wallpaper(i) { swarm.wallpaper(i); },
     tier(n) { tier = n; since = Infinity; size(); },
@@ -331,7 +349,7 @@ window.Room = (function () {
     wing(k) { auto.wing(k); }, colour(hex) { auto.paint(hex); },
     lift() { liftT = 3.2; }, spin(on) { playing = on; }, lamp() { lampOn = !lampOn; }, pause(p) { paused = p; },
     project(k) { v3.copy(anchors[k]).project(camera); return { x: zx + (v3.x + 1) / 2 * W / zm, y: zy + (1 - v3.y) / 2 * H / zm, W, H }; },
-    repaint() { poster.redo(); }, ready() { return boot >= 1; }, stats() { return { zoom: zm, detail, focus, kind, sharp, rest, frames, time, tier, gpu, pr: renderer.getPixelRatio(), W, H, calls: renderer.info.render.calls, tris: renderer.info.render.triangles }; }
+    repaint() { poster.redo(); }, ready() { return boot >= 1; }, stats() { return { zoom: zm, detail, focus, near, cam: cp0.toArray().map(n => +n.toFixed(2)), kind, sharp, rest, frames, time, tier, gpu, pr: renderer.getPixelRatio(), W, H, calls: renderer.info.render.calls, tris: renderer.info.render.triangles }; }
   };
   return rm;
 })();
