@@ -98,23 +98,28 @@ window.Clips = (function () {
   /* ---------- player ---------- */
   function mount(el, kind, active) {
     el.classList.add('clip');
-    el.innerHTML = `<canvas role="img"></canvas><div class="cbar"><button class="cplay"></button><input type="range" min="0" max="${LEN}" step="0.05" value="0" aria-label="Position in the clip"><button class="cfull">Full screen</button></div>`;
-    const cv = el.querySelector('canvas'), ctx = cv.getContext('2d'), bar = el.querySelector('input'), pb = el.querySelector('.cplay'), fb = el.querySelector('.cfull'); let t = calm ? 3.6 : 0, on = !calm, last = 0, dirty = true, w = 0, h = 0;
+    el.innerHTML = `<div class="cview"><canvas role="img"></canvas></div><div class="cbar"><button class="cplay"></button><input type="range" min="0" max="${LEN}" step="0.05" value="0" aria-label="Position in the clip"><button class="cfull">Full screen</button></div>`;
+    const box = el.querySelector('.cview'), cv = el.querySelector('canvas'), ctx = cv.getContext('2d'), bar = el.querySelector('input'), pb = el.querySelector('.cplay'), fb = el.querySelector('.cfull'); let t = calm ? 3.6 : 0, on = !calm, last = 0, dirty = true, w = 0, h = 0, seen = '', css = '';
     const label = () => { pb.textContent = on ? 'Pause' : 'Play'; }, setKind = k => { kind = k; cv.setAttribute('aria-label', kinds[k].alt); t = calm ? 3.6 : 0; on = !calm; dirty = true; label(); };
     function paint() {
-      const r = cv.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 3), full = document.fullscreenElement === el, narrow = r.width < 640 && r.height > r.width * 0.9, W = narrow ? 720 : 1600, H = 900; if (!r.width) return;
-      const pw = Math.round(r.width * d), ph = Math.round(r.height * d); if (pw !== w || ph !== h) { cv.width = w = pw; cv.height = h = ph; }
-      const s = Math.min(w / W, h / H); g = ctx; T = t; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.fillStyle = kind === 'audit' ? '#0f1013' : '#151513'; g.fillRect(0, 0, w, h); g.setTransform(s, 0, 0, s, (w - W * s) / 2, full ? (h - H * s) / 2 : 0);
+      const r = box.getBoundingClientRect(), v = window.View(), dpr = devicePixelRatio || 1, full = document.fullscreenElement === el, narrow = r.width < 640 && r.height > r.width * 0.9, W = narrow ? 720 : 1600, H = 900; if (!r.width) return;
+      // zoomed in: the canvas covers only the visible part, drawn at the screen's own resolution
+      let x0 = 0, y0 = 0, cw = r.width, ch = r.height;
+      if (v.z > 1) { x0 = Math.max(0, v.x - r.left); y0 = Math.max(0, v.y - r.top); cw = Math.min(r.width, v.x + innerWidth / v.z - r.left) - x0; ch = Math.min(r.height, v.y + innerHeight / v.z - r.top) - y0; if (cw < 1 || ch < 1) return; }
+      const d = Math.min(dpr * v.z, Math.sqrt(9e6 / (cw * ch))), st = v.z > 1 ? `left:${x0}px;top:${y0}px;width:${cw}px;height:${ch}px` : ''; if (st !== css) cv.style.cssText = css = st;
+      const pw = Math.round(cw * d), ph = Math.round(ch * d); if (pw !== w || ph !== h) { cv.width = w = pw; cv.height = h = ph; }
+      const fw = r.width * d, fh = r.height * d, s = Math.min(fw / W, fh / H); g = ctx; T = t; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.fillStyle = kind === 'audit' ? '#0f1013' : '#151513'; g.fillRect(0, 0, w, h); g.setTransform(s, 0, 0, s, (fw - W * s) / 2 - x0 * d, (full ? (fh - H * s) / 2 : 0) - y0 * d);
       g.save(); g.beginPath(); g.rect(0, 0, W, H); g.clip(); kinds[kind].draw(W, H, narrow); g.restore();
     }
     function loop(now) {
       if (!el.isConnected) return; requestAnimationFrame(loop); const dt = Math.min(0.05, (now - last) / 1000); last = now; if (document.hidden || (active && !active())) return;
+      const vk = window.View().key + devicePixelRatio; if (vk !== seen) { seen = vk; dirty = true; }
       if (on) { t += dt; if (t > LEN) t = 0; bar.value = t; dirty = true; } if (dirty) { dirty = false; paint(); }
     }
     pb.onclick = () => { on = !on; label(); }; cv.onclick = pb.onclick; bar.oninput = () => { t = +bar.value; on = false; dirty = true; label(); };
     if (el.requestFullscreen) fb.onclick = () => document.fullscreenElement ? document.exitFullscreen() : el.requestFullscreen(); else fb.remove();
     el.addEventListener('fullscreenchange', () => { fb.textContent = document.fullscreenElement ? 'Exit full screen' : 'Full screen'; dirty = true; });
-    new ResizeObserver(() => { dirty = true; }).observe(cv); document.fonts.ready.then(() => { dirty = true; });
+    new ResizeObserver(() => { dirty = true; }).observe(box); document.fonts.ready.then(() => { dirty = true; });
     setKind(kind); requestAnimationFrame(loop); return { set: setKind, restart() { if (!calm) { t = 0; on = true; label(); } }, seek(v) { t = v; on = false; dirty = true; label(); } };
   }
   return { mount, kinds };

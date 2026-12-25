@@ -32,15 +32,17 @@ window.Room = (function () {
   function add(parent, geo, m, x = 0, y = 0, z = 0, cast = true) {
     const o = new T.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = cast; o.receiveShadow = true; parent.add(o); return o;
   }
-  const box = (w, h, d, r = 0.04) => new T.RoundedBoxGeometry(w, h, d, 3, Math.min(r, w / 2.01, h / 2.01, d / 2.01));
-  const cyl = (a, b, h, s = 40) => new T.CylinderGeometry(a, b, h, s);
+  const box = (w, h, d, r = 0.04) => new T.RoundedBoxGeometry(w, h, d, 4, Math.min(r, w / 2.01, h / 2.01, d / 2.01));
+  const cyl = (a, b, h, s = 48) => new T.CylinderGeometry(a, b, h, Math.max(s, 32));
   function group(key, x, y, z) { const g = new T.Group(); g.position.set(x, y, z); if (key) g.userData.key = key; scene.add(g); return g; }
   // textures are drawn at twice their layout size, so signs and screens stay sharp close up
   function paint(w, h, draw, live) {
-    const c = document.createElement('canvas'), k = live || (phone ? 1.4 : 2); c.width = w * k; c.height = h * k;
-    const g = c.getContext('2d', { willReadFrequently: !!live }); g.scale(k, k); draw(g, w, h);
-    const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = live ? 1 : renderer.capabilities.getMaxAnisotropy(); if (live) { t.generateMipmaps = false; t.minFilter = T.LinearFilter; }
-    t.redraw = f => { f(g, w, h); t.needsUpdate = true; }; t.redo = () => t.redraw(draw);
+    const c = document.createElement('canvas'), base = live || (phone ? 1.4 : 2), most = Math.min(renderer.capabilities.maxTextureSize / Math.max(w, h), Math.sqrt((phone ? 6e6 : 17e6) / (w * h))), s0 = seed;
+    const g = c.getContext('2d', { willReadFrequently: !!live }); let k = base, last = draw; const fit = () => { c.width = w * k; c.height = h * k; g.setTransform(c.width / w, 0, 0, c.height / h, 0, 0); }; fit(); draw(g, w, h);
+    const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    // same drawing, more pixels: used when someone zooms in
+    t.detail = n => { const nk = Math.max(base, Math.min(base * n, most)); if (nk === k) return; k = nk; fit(); const s = seed; seed = s0; last(g, w, h); seed = s; t.dispose(); t.needsUpdate = true; };
+    t.redraw = f => { last = f; f(g, w, h); t.needsUpdate = true; }; t.redo = () => t.redraw(draw);
     return t;
   }
   const DISPLAY = '"Darker Grotesque","Arial Narrow",sans-serif', BODY = 'Figtree,"Segoe UI",sans-serif';
@@ -156,7 +158,7 @@ window.Room = (function () {
   const marqTex = paint(1400, 140, (g, w, h) => { g.fillStyle = '#fff3d6'; g.fillRect(0, 0, w, h); g.fillStyle = '#1c1512'; g.font = `900 126px ${DISPLAY}`; g.textAlign = 'center'; g.fillText('Now showing: ' + C.name, w / 2, 104); });
   add(marquee, new T.PlaneGeometry(4.0, 0.38), new T.MeshBasicMaterial({ map: marqTex, color: '#d8d0c0' }), 0, 0, 0.156, false);
   const bulbs = [glow('#ffd98a', 1.5), glow('#ffd98a', 0.4)];
-  const bulbList = []; for (let i = 0; i < 24; i++) for (const y of [-0.225, 0.225]) bulbList.push(add(marquee, new T.SphereGeometry(0.026, 10, 8), bulbs[i % 2], -2.2 + i * 0.1913, y, 0.16, false));
+  const bulbList = []; for (let i = 0; i < 24; i++) for (const y of [-0.225, 0.225]) bulbList.push(add(marquee, new T.SphereGeometry(0.026, 18, 12), bulbs[i % 2], -2.2 + i * 0.1913, y, 0.16, false));
 
   /* ---------- console: turntable and trophy ---------- */
   const cons = group(null, 1.95, 0, -3.45);
@@ -248,7 +250,7 @@ window.Room = (function () {
   /* ---------- lights ---------- */
   const amb = new T.HemisphereLight('#9cc7d6', '#6b3a28', 1.15); scene.add(amb);
   const key = new T.SpotLight('#ffd3a1', 430, 30, 0.62, 0.7, 2); key.position.set(4.5, 9.5, 6.5); key.target.position.set(-0.6, 0.5, -0.8);
-  key.castShadow = true; key.shadow.mapSize.setScalar(phone ? 1024 : 2048); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.02; key.shadow.radius = 5; scene.add(key, key.target);
+  key.castShadow = true; key.shadow.mapSize.setScalar(phone ? 1024 : 4096); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.02; key.shadow.radius = 5; scene.add(key, key.target);
   const point = (c, i, d, x, y, z) => { const l = new T.PointLight(c, i, d, 2); l.position.set(x, y, z); scene.add(l); return l; };
   const lampL = point('#ffae5c', 26, 9, 4.2, 2.6, -2.1), moon = point('#7fb2ff', 16, 9, -3.6, 3.7, 0.4), screenL = point('#fff', 11, 8, 1.95, 2.8, -2.3), monL = point('#7fd6e0', 3, 4, -3.5, 2.0, 0.4), orbL = point('#ff8a70', 4, 4, -0.5, 1.4, 0.7);
   const level = { room: 0, lamp: 0, screen: 0, mon: 0 }, want = { room: 0, lamp: 0, screen: 0, mon: 0 };
@@ -288,10 +290,12 @@ window.Room = (function () {
         g.globalAlpha = e; g.save(); g.translate(640, 360); const z = 1 + t * 0.018; g.scale(z, z); g.fillStyle = r.fg;
         if (r.n) { g.font = `900 370px ${DISPLAY}`; g.fillText(r.n, 0, 60); g.font = `700 62px ${BODY}`; g.fillText(r.t, 0, 170); }
         else if (r.big) { g.font = `900 250px ${DISPLAY}`; g.fillText(r.t, 0, 40); g.font = `600 44px ${BODY}`; g.fillText(r.sub, 0, 130); }
-        else { g.font = `900 150px ${DISPLAY}`; wrap(g, r.t, 0, -10, 1020, 132); }
+        else { // shrink until the line fits in three rows, then centre it
+          let s = 168, rows; do { s -= 6; g.font = `900 ${s}px ${DISPLAY}`; rows = ['']; for (const w of r.t.split(' ')) { const q = (rows[rows.length - 1] + ' ' + w).trim(); if (g.measureText(q).width > 1080) rows.push(w); else rows[rows.length - 1] = q; } } while (rows.length > 3 && s > 60);
+          rows.forEach((q, j) => g.fillText(q, 0, (j - (rows.length - 1) / 2) * s * 0.9 + s * 0.24)); }
         g.restore(); g.globalAlpha = 1;
       }
-      g.fillStyle = 'rgba(255,255,255,.12)'; for (let j = 0; j < 14; j++) g.fillRect(Math.random() * w, Math.random() * h, 3, 3);
+      g.fillStyle = 'rgba(255,255,255,.12)'; for (let j = 0; j < 14; j++) { g.beginPath(); g.arc(Math.random() * w, Math.random() * h, 1.6, 0, 7); g.fill(); }
       g.fillStyle = '#000'; g.fillRect(0, 0, w, 52); g.fillRect(0, h - 52, w, 52);
     });
   }
@@ -323,11 +327,14 @@ window.Room = (function () {
   /* ---------- post ---------- */
   // quality: 0 bloom, 1 no bloom, 2 fewer pixels while moving. Drops by itself if the page stutters.
   // Once the camera settles, tiers 1 and 2 redraw at full sharpness (rest), as far as the machine can manage.
-  const caps = [2, 1.5, 1.15], full = Math.min(Math.max(devicePixelRatio || 1, phone ? 1 : 1.5), 2); let rest = full, still = 0, sharp = false, slowS = 0.016, sharpN = 0; const dbg = renderer.getContext().getExtension('WEBGL_debug_renderer_info');
+  // Limits are in total pixels, so zooming the browser in never costs sharpness.
+  const caps = [8.3e6, 2.6e6, 1.9e6]; let full = 1, floor = 1, cut = 1, rest = 1, zm = 1, zx = 0, zy = 0, detail = 1, still = 0, sharp = false, slowS = 0.016, sharpN = 0; const dbg = renderer.getContext().getExtension('WEBGL_debug_renderer_info');
   const gpu = dbg ? String(renderer.getContext().getParameter(dbg.UNMASKED_RENDERER_WEBGL)) : '';
   let composer = null, tier = phone || /Intel|SwiftShader|Mali|Adreno/i.test(gpu) ? 1 : 0;
   function size() {
-    W = document.documentElement.clientWidth; H = document.documentElement.clientHeight; const pr = tier === 0 ? Math.min(full, 2) : sharp ? rest : Math.min(devicePixelRatio || 1, caps[tier]), bloomOn = tier === 0;
+    W = document.documentElement.clientWidth; H = document.documentElement.clientHeight; const dpr = devicePixelRatio || 1, within = b => Math.sqrt(b / (W * H));
+    full = Math.min(Math.max(dpr, phone ? 1 : 1.5), within(8.3e6)); floor = Math.min(dpr, within(phone ? 1.3e6 : 3.7e6)); rest = Math.max(floor, full * cut);
+    const pr = tier === 0 ? full : sharp ? rest : Math.min(dpr, within(caps[tier])), bloomOn = tier === 0;
     renderer.setPixelRatio(pr); renderer.setSize(W, H, false); camera.aspect = W / H; camera.updateProjectionMatrix();
     if (composer) { composer.renderTarget1.dispose(); composer.renderTarget2.dispose(); composer = null; }
     if (bloomOn) {
@@ -336,12 +343,13 @@ window.Room = (function () {
       composer.addPass(new T.UnrealBloomPass(new T.Vector2(W / 2, H / 2), 0.32, 0.6, 0.82)); composer.addPass(new T.ShaderPass(T.GammaCorrectionShader));
     }
   }
-  size(); addEventListener('resize', size);
+  const fine = [marqTex, monTex, boardTex, poster, city, floorTex, label, stripes];
+  size(); addEventListener('resize', () => { cut = 1; size(); });
 
   /* ---------- pointer ---------- */
   const ray = new T.Raycaster(), ndc = new T.Vector2(); let down = null, onPick = () => {}, onHover = () => {}, hovered = null;
   function pick(e) {
-    ndc.set(e.clientX / W * 2 - 1, 1 - e.clientY / H * 2); ray.setFromCamera(ndc, camera);
+    ndc.set((e.clientX - zx) / W * zm * 2 - 1, 1 - (e.clientY - zy) / H * zm * 2); ray.setFromCamera(ndc, camera);
     const h = ray.intersectObjects(scene.children, true)[0]; let o = h && h.object;
     while (o && !o.userData.key) o = o.parent; return o ? o.userData.key : null;
   }
@@ -380,14 +388,14 @@ window.Room = (function () {
   function frame() {
     requestAnimationFrame(frame); const raw = clock.getDelta(); if (paused || document.hidden) return;
     const dt = Math.min(raw, 0.05); time += dt; frames++;
-    if (sharp && raw < 0.5) { sharpN++; slowS += (raw - slowS) * 0.06; if (sharpN > 25 && slowS > 0.04) { rest = Math.max(Math.min(devicePixelRatio || 1, 1.15), rest * 0.82); slowS = 0.016; sharpN = 0; size(); } }
+    if (sharp && raw < 0.5) { sharpN++; slowS += (raw - slowS) * 0.06; if (sharpN > 25 && slowS > 0.032 && rest > floor + 0.01) { cut *= 0.82; slowS = 0.016; sharpN = 0; size(); } }
     if (!sharp && raw < 0.5 && frames > 50 && tier < 2) { slow += (raw - slow) * 0.04; if (slow > 0.029 && frames - since > 70) { tier++; since = frames; slow = 0.016; size(); } }
     if (boot < 1) boot = Math.min(1, boot + dt / 2.6);
     want.mon = boot > 0.12 ? 1 : 0; want.screen = boot > 0.35 ? 1 : 0; want.lamp = boot > 0.55 && lampOn ? 1 : 0; near = focus || (trip ? (trip.t < 0.5 ? trip.a : trip.b) : null); want.room = boot > 0.7 ? (near === 'trailer' ? 0.12 : near === 'opening' ? 0.2 : near === 'orb' && trip ? 0.3 : lampOn ? 1 : 0.22) : 0.06; if (near === 'trailer') want.lamp = 0.1;
     for (const k in level) level[k] = ease(level[k], want[k], calm ? 99 : 7, dt);
     amb.intensity = amps[0] * (0.25 + 0.75 * level.room); key.intensity = amps[1] * level.room; lampL.intensity = amps[2] * level.lamp; shade.material.emissiveIntensity = 0.05 + 0.85 * level.lamp;
     moon.intensity = amps[3] * (1.5 - 0.5 * level.room); screenL.intensity = amps[4] * level.screen; screenL.color.copy(screenCol); monL.intensity = amps[5] * level.mon; mon.material.color.setScalar(level.mon * 0.95); film.material.color.setScalar(level.screen * 0.9);
-    if (time - lastFilm > (near === 'trailer' ? 1 / 24 : 1 / 8)) { lastFilm = time; drawFilm(time); }
+    if (time - lastFilm > (near === 'trailer' ? (zm > 1.3 ? 1 / 12 : 1 / 24) : 1 / 8)) { lastFilm = time; drawFilm(time); }
     if (!calm && frames % 24 === 0) bulbList.forEach((b, i) => { b.material = bulbs[((i >> 1) + ((frames / 24) | 0)) % 2]; });
 
     spin = ease(spin, playing ? 3.5 : 0, 2, dt); disc.rotation.y -= spin * dt; arm.rotation.y = ease(arm.rotation.y, playing ? -0.62 : 0.05, 3, dt);
@@ -403,10 +411,14 @@ window.Room = (function () {
     yaw = ease(yaw, yawT, 7, dt); pitch = ease(pitch, pitchT, 7, dt); target();
     const k = calm ? 1 : 1 - Math.exp(-(boot < 1 ? 1.9 : trip && !focus ? 7 : 3.4) * dt); cp0.lerp(tp, k); cl.lerp(tl, k); camera.position.copy(cp0); camera.lookAt(cl); if (trip && !focus && !calm) camera.rotateZ(Math.sin(trip.t * Math.PI) * 0.035);
     const ride = trip && !focus, mv = cp0.distanceTo(tp) + cl.distanceTo(tl), busy = mv > (sharp ? 0.3 : 0.05) || (down && down.far) || boot < 1 || (ride && trip.t > 0.002 && trip.t < 0.998) || near === 'drive';
-    still = busy ? 0 : still + dt; if (tier > 0 && sharp !== still > 0.25) { sharp = !sharp; sharpN = 0; slowS = 0.016; size(); }
+    still = busy ? 0 : still + dt; const vw = window.View();
+    if (vw.z !== zm || vw.x !== zx || vw.y !== zy) { zm = vw.z; zx = vw.x; zy = vw.y; canvas.style.cssText = zm > 1 ? `left:${zx}px;top:${zy}px;width:${W / zm}px;height:${H / zm}px` : ''; }
+    if (vw.settled) { filmTex.detail(zm > 2.6 && near === 'trailer' ? 3 : zm > 1.3 ? 2 : 1); if (zm > 1.3 && detail < fine.length + 1 && frames % 3 === 0) fine[detail++ - 1].detail(2); }
+    if (tier > 0 && sharp !== (still > 0.25 || zm > 1)) { sharp = !sharp; sharpN = 0; slowS = 0.016; size(); }
     const side = focus && !slim(focus) && W > 760, sheet = focus && W <= 760;
     shX = ease(shX, ride ? trip.ox : side ? Math.min(460, W * 0.42) / 2 : !focus && W > 1000 ? -W * 0.045 : 0, calm ? 99 : 4, dt); shY = ease(shY, ride ? trip.oy : sheet ? H * (slim(focus) ? 0.15 : 0.27) : (focus === 'trailer' ? 50 : focus === 'drive' ? 130 : 0), calm ? 99 : 4, dt);
-    camera.setViewOffset(W, H, shX, shY, W, H); camera.updateMatrixWorld();
+    pts.material.size *= zm; dust.material.size = 0.028 * zm;
+    camera.setViewOffset(W, H, shX + zx, shY + zy, W / zm, H / zm); camera.updateMatrixWorld();
     composer ? composer.render() : renderer.render(scene, camera); onFrame();
   }
 
@@ -422,8 +434,8 @@ window.Room = (function () {
     stop(p) { flag.visible = !!p; if (p) flag.position.set(p[0], 0.02, p[1]); },
     wing(k) { auto.wing(k); }, colour(hex) { auto.paint(hex); },
     lift() { liftT = 3.2; }, spin(on) { playing = on; }, think() { think = 1; }, lamp() { lampOn = !lampOn; }, pause(p) { paused = p; },
-    project(k) { v3.copy(anchors[k]).project(camera); return { x: (v3.x + 1) / 2 * W, y: (1 - v3.y) / 2 * H, W, H }; },
-    repaint() { [monTex, boardTex, marqTex, poster].forEach(t => t.redo()); spell('4,200+'); }, ready() { return boot >= 1; }, stats() { return { sharp, rest, frames, time, tier, gpu, pr: renderer.getPixelRatio(), W, H, calls: renderer.info.render.calls, tris: renderer.info.render.triangles }; }
+    project(k) { v3.copy(anchors[k]).project(camera); return { x: zx + (v3.x + 1) / 2 * W / zm, y: zy + (1 - v3.y) / 2 * H / zm, W, H }; },
+    repaint() { [monTex, boardTex, marqTex, poster].forEach(t => t.redo()); spell('4,200+'); }, ready() { return boot >= 1; }, stats() { return { zoom: zm, detail, film: filmTex.image.width, sharp, rest, frames, time, tier, gpu, pr: renderer.getPixelRatio(), W, H, calls: renderer.info.render.calls, tris: renderer.info.render.triangles }; }
   };
   return rm;
 })();
