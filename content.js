@@ -9,8 +9,16 @@ window.CONTENT = {
   github: 'https://github.com/20ankur07',
   resume: 'resume/Ankur-Giri-Resume-web.pdf',
 
-  /* Paste the src="..." address from Apple Music > Share > Copy Embed Code.
-     While this is empty the turntable plays a built-in lo-fi beat. */
+  /* The first song starts when someone opens the music. id is the number after "i=" in the song's
+     Apple Music link; preview and art come from https://itunes.apple.com/lookup?id=THAT_NUMBER */
+  songs: [
+    { id: 1842957386, title: 'Loser', artist: 'Tame Impala', link: 'https://music.apple.com/in/album/loser/1842957385?i=1842957386',
+      preview: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/4c/fd/bc/4cfdbc05-8385-dcca-13d7-c15b0b81d644/mzaf_343675252092765252.plus.aac.p.m4a',
+      art: 'https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/57/6f/a2/576fa272-91c5-658d-9d05-88d9787c0f1d/196873662978.jpg/300x300bb.jpg' },
+    { id: 'beat', beat: true, title: 'After hours beat', artist: 'Made live in your browser' }
+  ],
+
+  /* The whole playlist: the src="..." address from Apple Music > Share > Copy Embed Code */
   appleMusicEmbed: 'https://embed.music.apple.com/in/playlist/favourite-songs/pl.u-9DU1vZ17Ke',
 
   /* Clicking a film plays its card on the cinema screen. Lines are my own, not quotes. */

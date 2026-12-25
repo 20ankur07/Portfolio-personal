@@ -72,7 +72,7 @@ window.Story = (function () {
     const ring = document.createElement('div'); ring.id = 'ring'; ring.setAttribute('aria-hidden', 'true'); ring.innerHTML = '<span></span>'; document.body.append(ring);
     let tx = -99, ty = -99, x = -99, z = -99, vx = 0, vz = 0, mag = null;
     addEventListener('pointermove', e => {
-      tx = e.clientX; ty = e.clientY; const t = e.target.closest ? e.target.closest('.card3,.mail,#story .btn,header button') : null;
+      tx = e.clientX; ty = e.clientY; const t = e.target.closest ? e.target.closest('.card3,.mail,#story .btn,nav>button') : null;
       ring.className = t ? (t.matches('.card3') ? 'open' : 'hot') : ''; ring.firstChild.textContent = t && t.matches('.card3') ? 'Open' : '';
       const m = t && !t.matches('.card3') ? t : null; if (mag && mag !== m) mag.style.translate = ''; mag = m;
       if (m) { const r = m.getBoundingClientRect(); m.style.translate = `${(e.clientX - r.left - r.width / 2) * 0.22}px ${(e.clientY - r.top - r.height / 2) * 0.3}px`; }

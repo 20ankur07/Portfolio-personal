@@ -1,30 +1,11 @@
 /* Panels, buttons and the fast version. The 3D part is in room.js. */
 (function () {
-  const C = window.CONTENT, R = window.Room, $ = s => document.querySelector(s), body = document.body;
+  const C = window.CONTENT, R = window.Room, M = window.Music, $ = s => document.querySelector(s), body = document.body;
   const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
   const panel = $('#panel'), pbody = $('#pbody'), title = $('#ptitle'), fast = $('#fast'), spots = $('#spots');
   const links = `<div class="row"><a class="btn go" href="mailto:${esc(C.email)}">${esc(C.email)}</a><a class="btn" href="${esc(C.linkedin)}" target="_blank" rel="noopener">LinkedIn</a><a class="btn" href="${esc(C.github)}" target="_blank" rel="noopener">GitHub</a><a class="btn" href="${esc(C.resume)}" target="_blank" rel="noopener">Resume</a></div>`;
   const aboutHTML = `<img class="portrait" src="photos/suit.jpg" width="450" height="600" alt="${esc(C.name)} in a dark suit, smiling"><p>${esc(C.about.text)}</p><dl>${C.about.items.map(([t, d]) => `<dt>${esc(t)}</dt><dd>${esc(d)}</dd>`).join('')}</dl>`;
   $('#role').textContent = C.role; $('#intro').textContent = C.intro;
-
-  /* ---------- lo-fi beat, made in the browser ---------- */
-  const beat = (() => {
-    let ctx, out, timer, step = 0, next = 0, on = false;
-    const chords = [[57, 60, 64, 67], [50, 57, 60, 65], [55, 59, 62, 65], [48, 55, 59, 64]], hz = n => 440 * 2 ** ((n - 69) / 12);
-    const tone = (n, t, d, v, type) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.value = hz(n); o.detune.value = Math.random() * 10 - 5; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g).connect(out); o.start(t); o.stop(t + d + 0.05); };
-    const noise = (t, d, v, f) => { const b = ctx.createBuffer(1, ctx.sampleRate * d, ctx.sampleRate), a = b.getChannelData(0); for (let i = 0; i < a.length; i++) a[i] = (Math.random() * 2 - 1) * (1 - i / a.length) ** 2; const s = ctx.createBufferSource(), q = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = b; q.type = 'highpass'; q.frequency.value = f; g.gain.value = v; s.connect(q).connect(g).connect(out); s.start(t); };
-    const kick = t => { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(120, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.12); g.gain.setValueAtTime(0.55, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.3); o.connect(g).connect(out); o.start(t); o.stop(t + 0.32); };
-    const run = () => { while (next < ctx.currentTime + 0.2) { const s = step % 16, ch = chords[(step >> 4) % 4], t = next + (s % 2 ? 0.035 : 0); if (s === 0) { ch.forEach((n, i) => tone(n, t + i * 0.02, 2.6, 0.07, 'triangle')); tone(ch[0] - 12, t, 1.2, 0.2, 'sine'); } if (s === 10) tone(ch[0] - 12, t, 0.6, 0.16, 'sine'); if (s === 0 || s === 7 || s === 10) kick(t); if (s === 4 || s === 12) noise(t, 0.16, 0.22, 1400); if (s % 2 === 0) noise(t, 0.04, 0.06, 7000); if (s % 3 === 2 && Math.random() < 0.5) tone(ch[(Math.random() * 4) | 0] + 12, t, 0.7, 0.045, 'sine'); step++; next += 0.19; } };
-    return {
-      get on() { return on; },
-      toggle() {
-        on = !on;
-        if (on) { if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 2600; out = ctx.createGain(); out.gain.value = 0.7; out.connect(f).connect(ctx.destination); } ctx.resume(); next = ctx.currentTime + 0.05; timer = setInterval(run, 60); }
-        else { clearInterval(timer); ctx.suspend(); }
-        if (R) R.spin(on);
-      }
-    };
-  })();
 
   /* ---------- panels ---------- */
   const loaded = new Set(); let turn = 0, right = 0;
@@ -43,11 +24,7 @@
       $('#all').onclick = () => { const on = loaded.size < C.skills.length; C.skills.forEach((_, i) => { if (loaded.has(i) !== on) put(i, on); }); show(); };
       $('#lift').onclick = () => R && R.lift(); show();
     } },
-    music: { label: 'Music', title: 'On the turntable', open() {
-      if (/^https:\/\/embed\.music\.apple\.com\//.test(C.appleMusicEmbed)) { if (beat.on) beat.toggle(); if (R) R.spin(true); pbody.innerHTML = `<p>What I have been playing.</p><iframe title="Apple Music playlist" allow="autoplay *; encrypted-media *;" sandbox="allow-forms allow-popups allow-same-origin allow-scripts allow-storage-access-by-user-activation allow-top-navigation-by-user-activation" src="${esc(C.appleMusicEmbed)}"></iframe>`; return; }
-      pbody.innerHTML = `<p>There is always something on. This beat is generated live in your browser, so it never plays the same way twice.</p><div class="row"><button class="btn go" id="play"></button></div>`;
-      const b = $('#play'), show = () => b.textContent = beat.on ? 'Stop the record' : 'Drop the needle'; b.onclick = () => { beat.toggle(); show(); }; show();
-    } },
+    music: { label: 'Music', title: 'On the turntable', open() { M.open(pbody); } },
     orb: { label: 'Ask me', title: 'Ask about me', open() {
       pbody.innerHTML = `<div id="chat" aria-live="polite"><p>Hi. Ask me something, or pick a question.</p></div><div class="chips">${C.answers.map((a, i) => `<button data-q="${i}">${esc(a.q)}</button>`).join('')}</div><form id="ask"><input id="askbox" aria-label="Your question" placeholder="Type a question" autocomplete="off" maxlength="200"><button class="btn go">Ask</button></form><p class="soft">Prepared answers, not a live AI model.</p>`;
       const chat = $('#chat'), say = (t, me) => { const p = document.createElement('p'); p.textContent = t; if (me) p.className = 'me'; chat.append(p); p.scrollIntoView({ block: 'nearest' }); };
@@ -124,16 +101,18 @@
 
   /* ---------- routing: the address after # says what is open ---------- */
   let cur = null, from = null, base = '', want = -1;
-  function go(k) { if (location.hash.slice(1) === k) route(); else location.hash = k; }
+  // the song has to start inside the click itself, or browsers block the sound
+  function go(k) { if (k === 'music') M.start(); if (location.hash.slice(1) === k) route(); else location.hash = k; }
   function route() {
     const hash = location.hash.slice(1); let k = hash; if (!R && !k) k = 'fast'; if (k !== 'fast' && !things[k]) k = '';
     if (hash === '' || hash === 'room') base = hash;
     const room = k !== 'fast', film = room && !things[k] && base === '' && window.Story; fast.hidden = room; if (R) R.pause(!room);
     for (const s of ['header', '#spots', '#hello', '#scene']) $(s).inert = !room;
+    if (room) $('nav').prepend(M.pill); else body.append(M.pill);
     if (!room) { fast.scrollTop = 0; fast.querySelector('h1').focus({ preventScroll: true }); }
     if (cur === 'drive' && window.Drive) window.Drive.close();
     const t = things[k]; body.classList.toggle('in', !!t); panel.hidden = !t;
-    if (R) { R.focus(t ? (k === 'contact' ? 'about' : k) : null); if (cur === 'music' && k !== 'music' && !beat.on) R.spin(false); }
+    if (R) { R.focus(t ? (k === 'contact' ? 'about' : k) : null); }
     if (window.Story) window.Story.show(!!film); if (!film && R) C.skills.forEach((_, i) => R.plate(i, loaded.has(i)));
     if (t) { panel.classList.toggle('slim', !!t.slim); title.textContent = t.title; pbody.innerHTML = ''; pbody.scrollTop = 0; t.open(); title.focus({ preventScroll: true }); }
     else { pbody.innerHTML = ''; if (room && cur && from) from.focus({ preventScroll: true }); }
@@ -143,6 +122,7 @@
   addEventListener('keydown', e => { if (e.key === 'Escape' && (cur || !fast.hidden)) go(base); });
   $('#close').onclick = () => go(base); $('#home').onclick = () => { go(''); if (window.Story) window.Story.to(0); };
   if (window.Story) window.Story.wire((k, el) => { from = el; go(k); }, (i, el) => { from = el; want = i; go('work'); });
+  M.name.onclick = e => { from = e.currentTarget; if (cur === 'music') M.start(); else if (fast.hidden) go('music'); else M.toggle(); };
   $('#contactBtn').onclick = e => { from = e.currentTarget; go('contact'); };
   $('#fastBtn').onclick = e => { from = e.currentTarget; go('fast'); };
 
