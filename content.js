@@ -100,7 +100,7 @@ window.CONTENT = {
     ],
     music: { title: 'Now playing', text: 'Loser by Tame Impala, and three more. It keeps playing while you scroll.' },
     skills: { text: 'Every plate is a skill. Keep scrolling to load the bar.' },
-    garage: { title: 'The dream car', text: 'Porsche 911 Turbo S. One day I will own it. For now, it sits on my floor.' },
+    garage: { title: 'The dream car', text: 'Porsche 911 Turbo S. One day at full size. For now I keep one in my room.' },
     room: { title: 'My room', text: 'Scroll to move around. Click anything to open it.' },
     contact: { title: "Let's talk", text: 'I am looking for AI product manager, technical product manager and associate product manager roles.' }
   },
