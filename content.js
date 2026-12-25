@@ -22,17 +22,17 @@ window.CONTENT = {
   /* big + label are drawn on the 3D monitor when a case is open */
   cases: [
     {
-      id: 'pitchdeck', group: 'Automation tools', demo: 'deck', title: 'Pitch deck evaluation',
+      id: 'pitchdeck', group: 'AI automation tools', demo: 'deck', title: 'Pitch deck evaluation',
       where: 'Inflection Point Ventures', big: '7', label: 'parameters checked before anyone opens the deck',
       problem: 'Pitch decks kept reaching the evaluation team incomplete, with gaps in areas such as financials or founder details. Reviewers lost time finding what was missing and chasing it.',
-      did: 'Built a step-zero screening tool. A scheduled job picks up new decks from Dropbox four times a day and scores each one on 7 parameters, broken into specific scored fields. Decks that reach the threshold move to the team. For the rest, the founder automatically gets an email listing what to add. A dashboard tracks it all.',
+      did: 'Designed and built an AI screening workflow with Claude. I wrote the rulebook it follows: 7 parameters, broken into specific scored fields. It picks up new decks from Dropbox four times a day and scores each one. Decks that reach the threshold move to the team. For the rest, the founder automatically gets an email listing what to add. A dashboard tracks it all.',
       result: 'Reviewers start with decks that are ready to evaluate, and founders learn what is missing without anyone on the team writing to them.'
     },
     {
-      id: 'audit', group: 'Automation tools', demo: 'audit', title: 'Contribution agreement audit',
+      id: 'audit', group: 'AI automation tools', demo: 'audit', title: 'Contribution agreement audit',
       where: 'Inflection Point Ventures', big: '5,400+', label: 'CRM mismatches found across 3,400+ agreements',
       problem: 'Investor records in Salesforce had to match the signed contribution agreements (CAs) and their addendums. Checking them field by field was slow, manual work.',
-      did: 'Built an audit tool that collects documents for three funds from Dropbox, reads each CA and addendum, and compares them with the matching CRM entry. A dashboard shows every mismatch.',
+      did: 'Connected Claude to Dropbox and Salesforce and defined the rulebook for what counts as a match. The workflow collects documents for three funds, reads each CA and addendum, and compares them with the matching CRM entry. A dashboard shows every mismatch.',
       result: '3,400+ agreements audited and 5,400+ mismatched fields surfaced. The team now has a clear list and is working through the corrections.'
     },
     {
@@ -74,7 +74,7 @@ window.CONTENT = {
   skills: [
     { name: 'Product craft', kg: 25, color: '#e2564a', proof: 'BRDs, PRDs, user journeys and acceptance criteria, taken from definition through release.' },
     { name: 'SQL and analytics', kg: 20, color: '#3f7fd0', proof: '390K+ app events analysed. Also Mixpanel, Looker, Power BI and funnel analysis.' },
-    { name: 'Automation and AI', kg: 20, color: '#efc14a', proof: 'Two automation tools in use by my team: pitch deck evaluation and agreement audits. Also prompting, LLM workflows and AI evaluation.' },
+    { name: 'Automation and AI', kg: 20, color: '#efc14a', proof: 'Two Claude-powered workflows built for my team, connected to Dropbox and Salesforce and run on rulebooks I wrote. Also prompting and AI evaluation.' },
     { name: 'UAT and release', kg: 15, color: '#4fa36c', proof: '900+ UAT scenarios run across app and CRM workflows.' },
     { name: 'Full-stack code', kg: 15, color: '#f2ede2', proof: 'JavaScript, Python, C++, React, Next.js, Node and MongoDB. 300+ LeetCode problems.' },
     { name: 'Working with teams', kg: 10, color: '#8d6bb8', proof: 'Coordinates Engineering, Design and Operations. Jira, Confluence, Figma and Salesforce.' }
@@ -93,7 +93,7 @@ window.CONTENT = {
   answers: [
     { q: 'Why product management?', words: 'why product pm career switch engineer motivation', a: 'I like finding the problem more than I like any one tool for solving it. I studied computer science, so I can build. Product lets me decide what is worth building, then help get it out of the door.' },
     { q: 'What is your biggest result?', words: 'biggest best result impact achievement proud metric number', a: 'Moving investor commitments out of Google Forms and into the app. It has handled INR 15.5+ Cr across 548 transactions, and 83% of commitments now come through it.' },
-    { q: 'What have you automated?', words: 'ai llm built copilot tool automation pitch deck audit claude model', a: 'Two tools my team uses. One screens pitch decks on 7 parameters, four times a day, and emails founders about anything missing. The other compares signed contribution agreements with Salesforce: 3,400+ audited, 5,400+ mismatched fields found.' },
+    { q: 'What have you built with AI?', words: 'ai llm built copilot tool automation pitch deck audit claude model', a: 'Two Claude-powered workflows for my team, each following a rulebook I wrote. One screens pitch decks on 7 parameters, four times a day, and emails founders about anything missing. The other compares signed contribution agreements with Salesforce: 3,400+ audited, 5,400+ mismatched fields found.' },
     { q: 'How technical are you?', words: 'technical code coding engineer developer sql python stack skills', a: 'B.Tech in Computer Science, 8.71 CGPA. I write SQL and Python for analysis, and I have worked in React as a developer intern, where I cut page load time by 20%.' },
     { q: 'What roles are you looking for?', words: 'role roles job hire hiring looking open available apm position', a: 'AI product manager, technical product manager and associate product manager roles.' },
     { q: 'What do you do outside work?', words: 'outside hobby hobbies gym workout movie movies film music fun free time', a: 'I work out, keep music on and watch films: Good Will Hunting, The Pursuit of Happyness and anything Marvel. The barbell, the cinema screen and the turntable are here for a reason.' },
