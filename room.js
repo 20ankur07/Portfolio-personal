@@ -4,9 +4,13 @@ window.Room = (function () {
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const phone = matchMedia('(max-width:760px)').matches || matchMedia('(pointer:coarse)').matches;
   const canvas = document.getElementById('scene');
-  let renderer;
+  let renderer, light = false;
+  try { light = sessionStorage.getItem('light') === '1'; } catch (e) {}
+  if (!T || light) { window.RoomFail = 'the graphics driver stopped'; return null; }
   try { renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); }
-  catch (e) { return null; }
+  catch (e) { try { renderer = new T.WebGLRenderer({ canvas }); } catch (e2) { return null; } }
+  // if the graphics driver gives up mid-visit, come back in the light room
+  canvas.addEventListener('webglcontextlost', () => { try { sessionStorage.setItem('light', '1'); location.reload(); } catch (e) {} });
 
   T.ColorManagement.legacyMode = false;
   renderer.outputEncoding = T.sRGBEncoding;
@@ -297,7 +301,7 @@ window.Room = (function () {
   const gpu = dbg ? String(renderer.getContext().getParameter(dbg.UNMASKED_RENDERER_WEBGL)) : '';
   let composer = null, tier = phone || /Intel|SwiftShader|Mali|Adreno/i.test(gpu) ? 1 : 0;
   function size() {
-    W = innerWidth; H = innerHeight; const pr = Math.min(devicePixelRatio || 1, caps[tier]), bloomOn = tier === 0;
+    W = document.documentElement.clientWidth; H = document.documentElement.clientHeight; const pr = Math.min(devicePixelRatio || 1, caps[tier]), bloomOn = tier === 0;
     renderer.setPixelRatio(pr); renderer.setSize(W, H, false); camera.aspect = W / H; camera.updateProjectionMatrix();
     if (composer) { composer.renderTarget1.dispose(); composer.renderTarget2.dispose(); composer = null; }
     if (bloomOn) {

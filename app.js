@@ -134,6 +134,7 @@
   $('#contactBtn').onclick = e => { from = e.currentTarget; go('contact'); };
   $('#fastBtn').onclick = e => { from = e.currentTarget; go('fast'); };
 
+  if (R && R.lite) { const n = document.createElement('p'); n.id = 'lightnote'; n.textContent = 'Light version of the room, because ' + R.why + '. '; const b = document.createElement('button'); b.textContent = 'Try full 3D'; b.onclick = () => { try { sessionStorage.removeItem('light'); } catch (e) {} location.reload(); }; n.append(b); $('header').after(n); }
   if (R) {
     const btn = {};
     for (const k in R.anchors) { const b = document.createElement('button'); b.innerHTML = `<i></i><span>${things[k].label}</span>`; b.onclick = () => { from = b; go(k); }; spots.append(b); btn[k] = b; }
