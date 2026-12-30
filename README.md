@@ -2,6 +2,17 @@
 
 **Live site: [20ankur07.github.io/Portfolio-personal](https://20ankur07.github.io/Portfolio-personal/)**
 
+## Every design
+
+| Design | Live link |
+|---|---|
+| **Current: scroll through the room, real 911 Turbo S** | https://20ankur07.github.io/Portfolio-personal/ |
+| 3. The living computer | https://20ankur07.github.io/Portfolio-personal/versions/3-computer/ |
+| 2. The scroll film | https://20ankur07.github.io/Portfolio-personal/versions/2-scroll-film/ |
+| 1. The clickable room | https://20ankur07.github.io/Portfolio-personal/versions/1-room/ |
+
+The older designs live in `versions/` as they were, and are hidden from search engines.
+
 A computer in a dark room, built with three.js. Click it and the screen becomes a desktop: work, skills, music, travel and a 911. No build step: open `index.html` in a browser.
 
 - `content.js`: all the text, links and project details

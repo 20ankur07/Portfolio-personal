@@ -1,0 +1,113 @@
+/* Everything the site says lives here. Edit this file, save, refresh. */
+window.CONTENT = {
+  name: 'Ankur Giri',
+  role: 'Associate product manager',
+  intro: 'I ship fintech product journeys, dig through the data behind them, and automate the slow parts of the job. This is my room. Click anything that glows.',
+  email: 'ankurgiri76555@gmail.com',
+  linkedin: 'https://linkedin.com/in/ankur-giri',
+  github: 'https://github.com/20ankur07',
+  resume: 'resume/Ankur-Giri-Resume-web.pdf',
+
+  /* Paste the src="..." address from Apple Music > Share > Copy Embed Code.
+     While this is empty the turntable plays a built-in lo-fi beat. */
+  appleMusicEmbed: 'https://embed.music.apple.com/in/playlist/favourite-songs/pl.u-9DU1vZ17Ke',
+
+  /* Clicking a film plays its card on the cinema screen. Lines are my own, not quotes. */
+  films: [
+    { name: 'Good Will Hunting', bg: '#1d3a2f', fg: '#f3f1e4', line: 'Some problems wait on the board for someone to pick up the chalk' },
+    { name: 'The Pursuit of Happyness', bg: '#efc14a', fg: '#1c1512', line: 'Keep showing up. Then show up again.' },
+    { name: 'Marvel movies', bg: '#a92f2f', fg: '#fff3d6', line: 'Ankur Giri will return in your next sprint' }
+  ],
+
+  /* big + label are drawn on the 3D monitor when a case is open */
+  cases: [
+    {
+      id: 'pitchdeck', group: 'AI automation tools', demo: 'deck', title: 'Pitch deck evaluation',
+      where: 'Inflection Point Ventures', big: '7', label: 'parameters checked before anyone opens the deck',
+      problem: 'Pitch decks kept reaching the evaluation team incomplete, with gaps in areas such as financials or founder details. Reviewers lost time finding what was missing and chasing it.',
+      did: 'Designed and built an AI screening workflow with Claude. I wrote the rulebook it follows: 7 parameters, broken into specific scored fields. It picks up new decks from Dropbox four times a day and scores each one. Decks that reach the threshold move to the team. For the rest, the founder automatically gets an email listing what to add. A dashboard tracks it all.',
+      result: 'Reviewers start with decks that are ready to evaluate, and founders learn what is missing without anyone on the team writing to them.'
+    },
+    {
+      id: 'audit', group: 'AI automation tools', demo: 'audit', title: 'Contribution agreement audit',
+      where: 'Inflection Point Ventures', big: '5,400+', label: 'CRM mismatches found across 3,400+ agreements',
+      problem: 'Investor records in Salesforce had to match the signed contribution agreements (CAs) and their addendums. Checking them field by field was slow, manual work.',
+      did: 'Connected Claude to Dropbox and Salesforce and defined the rulebook for what counts as a match. The workflow collects documents for three funds, reads each CA and addendum, and compares them with the matching CRM entry. A dashboard shows every mismatch.',
+      result: '3,400+ agreements audited and 5,400+ mismatched fields surfaced. The team now has a clear list and is working through the corrections.'
+    },
+    {
+      id: 'commitments', group: 'Product work', title: 'Investor commitments, moved into the app',
+      where: 'Inflection Point Ventures', big: '83%', label: 'of commitments now come through the app',
+      problem: 'Investor commitments were collected through Google Forms, so every one needed manual follow-up and handling by the team.',
+      did: 'Drove the design of a native in-app commitment journey and ran UAT end to end.',
+      result: 'Live in the app, handling INR 15.5+ Cr across 548 transactions, up 149% year on year.'
+    },
+    {
+      id: 'referrals', group: 'Product work', title: 'Fixing a referral funnel nobody finished',
+      where: 'Inflection Point Ventures', big: '421', label: 'referral prospects generated',
+      problem: 'Members entered the referral journey but did not act. An SQL funnel from entry to share to prospect to paid showed an 87% drop-off.',
+      did: 'Launched referral nudges and a membership-extension referral journey.',
+      result: '421 prospects, converting from prospect to paid at 18%.'
+    },
+    {
+      id: 'portal', group: 'Product work', title: 'One view of every member',
+      where: 'Inflection Point Ventures', big: '17%', label: 'faster team turnaround',
+      problem: 'Relationship managers pieced together profiles, portfolios, points and referrals through manual lookups and screenshots.',
+      did: 'Owned the workstream end to end: a read-only, CRM-integrated web portal that reuses the existing app APIs instead of building new ones.',
+      result: 'Member data in one unified view, with team turnaround time down 17%.'
+    },
+    {
+      id: 'analytics', group: 'Product work', title: 'What 114K investor journeys revealed',
+      where: 'SQL, Python, Excel', big: '3x', label: 'conversion when 5+ startups are viewed',
+      problem: 'The app had plenty of events and few answers about engagement, retention, feature adoption and conversion.',
+      did: 'Analysed 390K+ events across 114K+ journeys and 5.5K members, segmented by how many startups people viewed, and audited tracking quality.',
+      result: 'Journeys with 5+ startups viewed reached the commitment link at 2.1%, against 0.6% for single-view journeys. I recommended in-app commitment prompts and similar-startup suggestions. The audit also found 131K orphan clicks in 2025.'
+    },
+    {
+      id: 'copilot', group: 'Exploring', title: 'PM Copilot',
+      where: 'Open-source project I forked', big: 'FORK', label: 'an open-source PRD and roadmap generator',
+      summary: 'An open-source tool I forked on GitHub. It turns raw user feedback into a RICE-prioritised backlog, a three-horizon roadmap and a draft PRD, with a critic loop that flags missing success metrics and weak acceptance criteria.'
+    }
+  ],
+
+  /* Each skill is a pair of plates on the barbell */
+  skills: [
+    { name: 'Product craft', kg: 25, color: '#e2564a', proof: 'BRDs, PRDs, user journeys and acceptance criteria, taken from definition through release.' },
+    { name: 'SQL and analytics', kg: 20, color: '#3f7fd0', proof: '390K+ app events analysed. Also Mixpanel, Looker, Power BI and funnel analysis.' },
+    { name: 'Automation and AI', kg: 20, color: '#efc14a', proof: 'Two Claude-powered workflows built for my team, connected to Dropbox and Salesforce and run on rulebooks I wrote. Also prompting and AI evaluation.' },
+    { name: 'UAT and release', kg: 15, color: '#4fa36c', proof: '900+ UAT scenarios run across app and CRM workflows.' },
+    { name: 'Full-stack code', kg: 15, color: '#f2ede2', proof: 'JavaScript, Python, C++, React, Next.js, Node and MongoDB. 300+ LeetCode problems.' },
+    { name: 'Working with teams', kg: 10, color: '#8d6bb8', proof: 'Coordinates Engineering, Design and Operations. Jira, Confluence, Figma and Salesforce.' }
+  ],
+
+  /* Ship or cut: ship = the right answer, why = shown after the visitor picks */
+  board: [
+    { card: 'Replace the Google Form for investor commitments with a native in-app journey', ship: true, why: 'Shipped. 83% of commitments now come through the app.' },
+    { card: 'Give the Leaderboard a bigger slot on the home screen', ship: false, why: 'Cut for now. It had zero tracked activity after April 2025, so check the tracking and the demand first.' },
+    { card: 'Nudge members who open the referral journey and stop', ship: true, why: 'Shipped. The funnel showed an 87% drop-off, and the referral work brought in 421 prospects.' },
+    { card: 'Send every pitch deck straight to the review team, complete or not', ship: false, why: 'Cut. My screening tool checks each deck on 7 parameters first and emails the founder about anything missing.' },
+    { card: 'Suggest similar startups while someone is browsing', ship: true, why: 'Ship. Journeys with 5+ startups viewed converted at 3x the rate of single-view ones. That is a correlation, so I would test it.' }
+  ],
+
+  /* Prepared answers. words = what triggers each one */
+  answers: [
+    { q: 'Why product management?', words: 'why product pm career switch engineer motivation', a: 'I like finding the problem more than I like any one tool for solving it. I studied computer science, so I can build. Product lets me decide what is worth building, then help get it out of the door.' },
+    { q: 'What is your biggest result?', words: 'biggest best result impact achievement proud metric number', a: 'Moving investor commitments out of Google Forms and into the app. It has handled INR 15.5+ Cr across 548 transactions, and 83% of commitments now come through it.' },
+    { q: 'What have you built with AI?', words: 'ai llm built copilot tool automation pitch deck audit claude model', a: 'Two Claude-powered workflows for my team, each following a rulebook I wrote. One screens pitch decks on 7 parameters, four times a day, and emails founders about anything missing. The other compares signed contribution agreements with Salesforce: 3,400+ audited, 5,400+ mismatched fields found.' },
+    { q: 'How technical are you?', words: 'technical code coding engineer developer sql python stack skills', a: 'B.Tech in Computer Science, 8.71 CGPA. I write SQL and Python for analysis, and I have worked in React as a developer intern, where I cut page load time by 20%.' },
+    { q: 'What roles are you looking for?', words: 'role roles job hire hiring looking open available apm position', a: 'AI product manager, technical product manager and associate product manager roles.' },
+    { q: 'What do you do outside work?', words: 'outside hobby hobbies gym workout movie movies film music fun free time', a: 'I work out, keep music on and watch films: Good Will Hunting, The Pursuit of Happyness and anything Marvel. The barbell, the cinema screen and the turntable are here for a reason.' },
+    { q: 'How do I reach you?', words: 'contact email reach call linkedin talk hello hi message', a: 'Email ankurgiri76555@gmail.com or find me on LinkedIn. Both are under Contact at the top.' }
+  ],
+
+  about: {
+    text: 'Computer science engineer turned product manager. I joined Inflection Point Ventures as a product intern in January 2026 and earned a full-time offer within six months.',
+    items: [
+      ['Associate Product Manager', 'Inflection Point Ventures, Gurugram. Jan 2026 to present, starting as an intern. Also built the Accreditation Consent journey across app and web, capturing 313 member consents.'],
+      ['Software Developer Intern', 'Clumoss, remote. May to Jun 2024. Refactored a legacy React codebase: 10% fewer runtime errors, 20% faster page loads.'],
+      ['Winner, SpaceHack Ideathon', 'IIIT Delhi. Led a cross-functional team from problem framing to final presentation.'],
+      ['Hackathon mentor', 'Inter-college hackathons. Finalist in multiple coding competitions.'],
+      ['B.Tech, Computer Science', 'Maharaja Surajmal Institute of Technology, New Delhi. 2022 to 2026. CGPA 8.71.']
+    ]
+  }
+};
